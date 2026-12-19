@@ -15,7 +15,7 @@ import * as rehber from './views/rehber.js';
 import * as asistan from './views/asistan.js';
 
 const VIEWS = { ana, ajanda, dersler, sorular, evrak, mevzuat, baglantilar, oneriler, ayarlar, sablonlar, arsiv, rehber, asistan };
-const COLS = ['settings', 'agenda', 'plans', 'yillik', 'questions', 'exams', 'games', 'evrak', 'mevzuat', 'feedback', 'belgeler', 'sohbet'];
+const COLS = ['settings', 'agenda', 'plans', 'yillik', 'questions', 'exams', 'games', 'evrak', 'mevzuat', 'feedback', 'belgeler', 'sohbet', 'sablon'];
 let current = null, curName = '';
 
 function route() {

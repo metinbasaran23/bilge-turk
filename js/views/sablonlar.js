@@ -1,6 +1,7 @@
 // Şablonlar: öğretmenin örneklerinden üretilen resmî belge şablonları.
 // [KÖŞELİ PARANTEZ] alanları öğretmen doldurur; boş kalanlar sarı, dolanlar yeşil görünür.
-import { $, esc, store, modal, toast, S, ask, aiError, aiReady, download, slug, fmtDate, AY } from '../core.js';
+import { $, esc, store, modal, toast, S, ask, aiError, aiReady, download, slug, fmtDate, AY, uid, shrink, confirmBox } from '../core.js';
+import { docxOku, bosluklariAlanYap } from '../docxoku.js';
 import { SABLONLAR } from '../sablonlar.js';
 import { alanlar, htmlBelge, belgeHTMLDosya, wordIndir } from '../belge.js';
 import { EVRAK, YIL, DONEM1, DONEM2 } from '../data.js';
@@ -18,18 +19,31 @@ const ymdNow = () => new Date().toISOString().slice(0, 10);
 export function render(root, hash) {
   el = root;
   const k = (hash || '').replace(/^sablonlar-?/, '');
-  const sab = SABLONLAR.find(s => s.k === k) || uretilen(k);
+  const sab = SABLONLAR.find(s => s.k === k) || ozel(k) || uretilen(k);
   bekle = '';
   if (sab) return editor(sab);
   cur = null;
   if (k) { bekle = k; root.innerHTML = '<p class="muted pad">Belge yükleniyor…</p>'; return; }
   root.innerHTML = `<h2>Şablonlar</h2>
   <p class="muted">Yüklediğiniz örneklerden hazırlanan belge şablonları. Maddeler örnektekiyle aynı kaldı; yalnızca sizin doldurmanız gereken yerler <mark style="background:#ffe866;color:#111">[SARI KÖŞELİ PARANTEZ]</mark> ile işaretli. Doldurdukça yeşile döner. Word (.docx) olarak indirebilirsiniz.</p>
+  <div class="row" style="margin:10px 0"><button class="btn red" id="sEkle" type="button">+ Şablon ekle</button><span class="muted">Kendi Word belgenizi, fotoğrafını ya da metnini şablona çevirin.</span></div>
   <ul class="list" id="sList"></ul>
   <div class="sec"><h3>Uygulamanın hazırladığı belgeler</h3><a class="muted" href="#evrak">Öğretmen dosyası</a></div>
   <ul class="list" id="sGen"></ul>
   <div class="note" style="margin-top:14px">Okul adı, il, ilçe, müdür adı gibi ortak bilgileri bir kez yazmanız yeterli: diğer şablonlara kendiliğinden gelir. Öğrenci için yalnızca baş harf ve okul numarası kullanın.</div>`;
+  $('#sEkle').onclick = sablonEkle;
+  root.addEventListener('click', async e => {
+    const b = e.target.closest('[data-osil]'); if (!b) return;
+    if (await confirmBox('Bu şablon silinsin mi?')) { await store.del('sablon', b.dataset.osil); toast('Şablon silindi'); }
+  });
   refresh();
+}
+
+// Öğretmenin eklediği şablonlar ("sablon" koleksiyonu, kimlik o-…)
+function ozel(k) {
+  if (!k.startsWith('o-')) return null;
+  const d = store.get('sablon', k.slice(2));
+  return d ? { k, t: d.t, b: d.b, kaynak: d.kaynak || 'Sizin eklediğiniz şablon', ozel: true } : null;
 }
 
 // Uygulamanın hazırladığı (şablonsuz) belgeler
@@ -39,17 +53,18 @@ function uretilen(k) {
 }
 
 export function refresh(col) {
-  if (bekle) { const sab = uretilen(bekle); if (sab) { bekle = ''; editor(sab); } return; }
+  if (bekle) { const sab = ozel(bekle) || uretilen(bekle); if (sab) { bekle = ''; editor(sab); } return; }
   if (cur) { if (!cur.dirty && (col === 'belgeler' || col === 'settings')) editor(cur.sab); return; }
   const ul = $('#sList'); if (!ul) return;
-  ul.innerHTML = SABLONLAR.map(s => {
+  const ozeller = store.list('sablon').sort((a, b) => (b.created || '').localeCompare(a.created || '')).map(d => ({ k: 'o-' + d.id, t: d.t, b: d.b || [], kaynak: d.kaynak || 'Sizin eklediğiniz şablon', ozel: d.id }));
+  ul.innerHTML = [...ozeller, ...SABLONLAR].map(s => {
     const d = store.get('belgeler', docId(s.k));
     const fs = alanlar(d?.b || s.b), v = { ...(S().alanlar || {}), ...(d?.v || {}) };
     const bos = fs.filter(f => !(v[f] || '').trim()).length;
     return `<li class="item"><span class="t"><b>${esc(s.t)}</b><small>${esc(s.kaynak || '')}${d ? ' · son kayıt ' + fmtDate((d.updated || '').slice(0, 10) || ymdNow()) : ''}</small>
       <small>${fs.length} doldurulacak yer${bos ? `, <b>${bos} boş</b>` : ', hepsi dolu'}</small></span>
       <span class="tag ${d ? (bos ? 'amber' : 'green') : ''}">${d ? (bos ? 'Taslak' : 'Hazır') : 'Yeni'}</span>
-      <a class="btn ${d ? 'ghost' : 'red'} sm" href="#sablonlar-${s.k}">${d ? 'Devam et' : 'Doldur'}</a></li>`;
+      <a class="btn ${d ? 'ghost' : 'red'} sm" href="#sablonlar-${s.k}">${d ? 'Devam et' : 'Doldur'}</a>${s.ozel ? `<button class="icon" type="button" data-osil="${esc(s.ozel)}" aria-label="Şablonu sil">🗑</button>` : ''}</li>`;
   }).join('');
   const gen = store.list('belgeler').filter(d => d.gen).sort((a, b) => (b.updated || '').localeCompare(a.updated || ''));
   $('#sGen').innerHTML = gen.map(d => {
@@ -192,3 +207,66 @@ function bepDoldur() {
 }
 
 export function leave() { cur = null; }
+
+// ---------- Şablon ekle ----------
+const temizBloklar = b => (Array.isArray(b) ? b : []).map(x => {
+  if (x && typeof x.p === 'string') return { p: x.p, ...(x.c ? { c: 1 } : {}), ...(x.r ? { r: 1 } : {}) };
+  if (x && Array.isArray(x.t)) { const t = x.t.filter(Array.isArray).map(r => r.map(c => String(c ?? ''))); return t.length ? { t } : null; }
+  return null;
+}).filter(Boolean);
+const ALAN_KURAL = `Doldurulacak yerleri köşeli parantez içinde BÜYÜK HARFLE alan adı yap: [OKUL ADI], [TOPLANTI TARİHİ], [ÖĞRETMEN AD SOYAD], [SINIF/ŞUBE], [ÖĞRENCİ BAŞ HARFLERİ] gibi. Kişi adları, imzalar, tarihler, okul/il/ilçe adları, sınıf-şube ve sayılar ile noktalı/çizgili boşluklar alan olsun. Gerçek kişi adlarını ve öğrenci bilgilerini metinde BIRAKMA. Belgenin geri kalan metnini, maddelerini ve sırasını AYNEN koru.
+Yalnızca JSON: {"b":[ {"p":"paragraf","c":1 (ortalı başlıksa)}, {"t":[["hücre","hücre"]]} ]}`;
+
+function sablonEkle() {
+  const ai = aiReady();
+  const m = modal('Şablon ekle', `<label class="f full">Şablonun adı<input id="oAd" placeholder="Ör. Veli toplantısı tutanağı"></label>
+    <div class="tabs" style="margin:12px 0"><button type="button" data-ok="word" class="on">Word dosyası</button><button type="button" data-ok="foto">Fotoğraf</button><button type="button" data-ok="metin">Metin</button></div>
+    <div data-oy="word"><label class="btn ghost">📄 Word (.docx) seç<input type="file" id="oWord" accept=".docx,application/vnd.openxmlformats-officedocument.wordprocessingml.document" hidden></label> <span class="muted" id="oWordAd"></span>
+      <p class="muted" style="font-size:14px">Dosya telefonunuzda okunur, hiçbir yere gönderilmez. Noktalı boşluklar kendiliğinden doldurulacak alan olur.</p></div>
+    <div data-oy="foto" hidden><label class="btn ghost">📷 Fotoğraf çek ya da seç<input type="file" id="oFoto" accept="image/*" capture="environment" multiple hidden></label> <span class="muted" id="oFotoAd"></span>
+      <p class="muted" style="font-size:14px">${ai ? 'Belgenin fotoğrafı yapay zekâyla okunur; biçimi ve maddeleri korunur.' : 'Fotoğraftan okumak için yapay zekâ gerekir.'}</p></div>
+    <div data-oy="metin" hidden><label class="f full">Belgenin metni<textarea id="oMetin" rows="8" placeholder="Belgeyi buraya yapıştırın"></textarea></label></div>
+    ${ai ? '<label class="row" style="gap:8px;margin-top:8px"><input type="checkbox" class="check" id="oAI" checked> Kişisel bilgileri ve boşlukları yapay zekâ doldurulacak alan yapsın</label>' : ''}
+    <div class="row end" style="margin-top:12px"><button class="btn red" id="oGo" type="button">Şablonu oluştur</button></div><div id="oOut"></div>`);
+  let yol = 'word';
+  m.el.querySelectorAll('[data-ok]').forEach(b => b.onclick = () => {
+    yol = b.dataset.ok;
+    m.el.querySelectorAll('[data-ok]').forEach(x => x.classList.toggle('on', x === b));
+    m.el.querySelectorAll('[data-oy]').forEach(x => { x.hidden = x.dataset.oy !== yol; });
+  });
+  m.el.querySelector('#oWord').onchange = e => { const f = e.target.files[0]; m.el.querySelector('#oWordAd').textContent = f?.name || ''; if (f && !m.el.querySelector('#oAd').value) m.el.querySelector('#oAd').value = f.name.replace(/\.docx$/i, ''); };
+  m.el.querySelector('#oFoto').onchange = e => { m.el.querySelector('#oFotoAd').textContent = [...e.target.files].map(f => f.name).join(', '); };
+  m.el.querySelector('#oGo').onclick = async ev => {
+    const ad = m.el.querySelector('#oAd').value.trim();
+    if (!ad) return toast('Şablona bir ad verin', 'err');
+    const btn = ev.target, out = m.el.querySelector('#oOut'), aiIle = ai && m.el.querySelector('#oAI')?.checked;
+    btn.disabled = true; btn.textContent = 'Hazırlanıyor…'; out.innerHTML = '';
+    try {
+      let b = [];
+      if (yol === 'word') {
+        const f = m.el.querySelector('#oWord').files[0]; if (!f) throw { message: 'Word dosyası seçin' };
+        b = bosluklariAlanYap(await docxOku(f));
+      } else if (yol === 'metin') {
+        const t = m.el.querySelector('#oMetin').value.trim(); if (!t) throw { message: 'Metni yapıştırın' };
+        b = bosluklariAlanYap(t.split(/\n\s*\n|\n/).map(x => x.trim()).filter(Boolean).map(p => ({ p })));
+      } else {
+        if (!ai) throw { message: 'Fotoğraftan okumak için yapay zekâ gerekir' };
+        const fs = [...m.el.querySelector('#oFoto').files]; if (!fs.length) throw { message: 'Fotoğraf seçin' };
+        const imgs = await Promise.all(fs.map(f => shrink(f, 2000)));
+        const r = await ask(`Fotoğraftaki resmî belgeyi (${ad}) satır satır, biçimiyle (başlıklar, paragraflar, tablolar) aktar.\n${ALAN_KURAL}`, { json: true, images: imgs, tier: 'complex' });
+        b = temizBloklar(r?.b);
+      }
+      if (!b.length) throw { message: 'Belgede metin bulunamadı' };
+      if (aiIle && yol !== 'foto') {
+        out.innerHTML = '<p class="muted">Doldurulacak yerler işaretleniyor…</p>';
+        const r = await ask(`Aşağıdaki "${ad}" belgesini şablona çevir.\n${ALAN_KURAL}\nBelge (JSON blokları):\n${JSON.stringify(b).slice(0, 30000)}`, { json: true, tier: 'complex' });
+        const yeni = temizBloklar(r?.b); if (yeni.length) b = yeni;
+      }
+      const id = uid();
+      await store.save('sablon', id, { t: ad.slice(0, 120), b, kaynak: 'Sizin eklediğiniz şablon', created: new Date().toISOString() });
+      m.close(); toast('Şablon eklendi. Doldurulacak yerleri kontrol edin.');
+      location.hash = 'sablonlar-o-' + id;
+    } catch (e) { out.innerHTML = `<p class="err">${esc(e.code ? aiError(e) : e.message || String(e))}</p>`; }
+    finally { btn.disabled = false; btn.textContent = 'Şablonu oluştur'; }
+  };
+}
