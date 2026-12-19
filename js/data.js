@@ -26,6 +26,33 @@ export const TAKVIM = [
   { d: '2027-06-25', t: 'Ders yılı sona eriyor (karne)', k: 'bitis' },
   { d: '2027-06-28', e: '2027-07-09', t: 'Haziran mesleki çalışma dönemi', k: 'mesleki' },
 ];
+// İlköğretim kurumları haftalık ders çizelgesi (TTK 09/05/2025-04): ders adı ve okutulduğu sınıflar.
+// z: zorunlu ders. Seçmeli dersler 5-8. sınıflarda modülerdir (çizelgedeki sınıflar esas alındı).
+export const DERS_CIZELGESI = [
+  { d: 'Türkçe', z: 1, s: [1, 2, 3, 4, 5, 6, 7, 8] }, { d: 'Matematik', z: 1, s: [1, 2, 3, 4, 5, 6, 7, 8] },
+  { d: 'Hayat Bilgisi', z: 1, s: [1, 2, 3] }, { d: 'Fen Bilimleri', z: 1, s: [3, 4, 5, 6, 7, 8] },
+  { d: 'Sosyal Bilgiler', z: 1, s: [4, 5, 6, 7] }, { d: 'T.C. İnkılap Tarihi ve Atatürkçülük', z: 1, s: [8] },
+  { d: 'Yabancı Dil', z: 1, s: [2, 3, 4, 5, 6, 7, 8] }, { d: 'Din Kültürü ve Ahlak Bilgisi', z: 1, s: [4, 5, 6, 7, 8] },
+  { d: 'Görsel Sanatlar', z: 1, s: [1, 2, 3, 4, 5, 6, 7, 8] }, { d: 'Müzik', z: 1, s: [1, 2, 3, 4, 5, 6, 7, 8] },
+  { d: 'Beden Eğitimi ve Oyun', z: 1, s: [1, 2, 3, 4] }, { d: 'Beden Eğitimi ve Spor', z: 1, s: [5, 6, 7, 8] },
+  { d: 'Teknoloji ve Tasarım', z: 1, s: [7, 8] }, { d: 'Trafik Güvenliği', z: 1, s: [4] },
+  { d: 'Bilişim Teknolojileri ve Yazılım', z: 1, s: [5, 6] }, { d: 'Rehberlik ve Yönlendirme', z: 1, s: [5, 6, 7, 8] },
+  { d: 'İnsan Hakları, Vatandaşlık ve Demokrasi', z: 1, s: [4] },
+  { d: 'Matematik ve Bilim Uygulamaları', s: [6, 7] }, { d: 'Okuma Becerileri', s: [5, 6] },
+  { d: 'Yazarlık ve Yazma Becerileri', s: [5, 6, 7, 8] }, { d: 'Yaşayan Diller ve Lehçeler', s: [5, 6, 7, 8] },
+  { d: 'Yabancı Dil (seçmeli)', s: [5, 6, 7, 8] }, { d: 'Çevre Eğitimi ve İklim Değişikliği', s: [6, 7, 8] },
+  { d: 'Şehrimiz', s: [5, 6, 7, 8] }, { d: 'Hukuk ve Adalet', s: [6, 7, 8] }, { d: 'Düşünme Eğitimi', s: [7, 8] },
+  { d: 'Robotik Kodlama', s: [5, 6] }, { d: 'Yapay Zekâ Uygulamaları', s: [7, 8] },
+  { d: 'Proje Tasarımı ve Uygulamaları', s: [5, 6, 7] }, { d: 'Okul Temelli Sosyal Sorumluluk Çalışmaları', s: [6, 7, 8] },
+  { d: 'Medya Okuryazarlığı', s: [7, 8] }, { d: 'Afet Bilinci', s: [5, 6, 7] }, { d: 'Temel Yaşam Becerileri', s: [5, 6, 7, 8] },
+  { d: 'Türk Sosyal Hayatında Aile', s: [5, 6, 7, 8] }, { d: 'Kur\'an-ı Kerim', s: [5, 6, 7, 8] },
+  { d: 'Peygamberimizin Hayatı', s: [5, 6, 7, 8] }, { d: 'Temel Dinî Bilgiler', s: [5, 6, 7, 8] },
+  { d: 'Kültür ve Medeniyetimize Yön Verenler', s: [5, 6, 7, 8] }, { d: 'Ahlak ve Vatandaşlık Eğitimi', s: [5, 6, 7, 8] },
+  { d: 'Görgü Kuralları ve Nezaket', s: [5, 6, 7, 8] }, { d: 'Müzik (seçmeli)', s: [5, 6, 7, 8] },
+  { d: 'Spor ve Fizikî Etkinlikler', s: [5, 6, 7, 8] }, { d: 'Oyun ve Oyun Etkinlikleri', s: [5, 6, 7] },
+  { d: 'Dijital Sanatlar', s: [6, 7] }, { d: 'Masal ve Destanlarımız', s: [5, 6, 7, 8] },
+  { d: 'Geleneksel Sanatlar', s: [6, 7] }, { d: 'Halk Oyunları', s: [5, 6, 7, 8] },
+];
 // Belirli gün ve haftalar (2026-2027, haftanın Pazartesi tarihine göre)
 export const BELIRLI_GUNLER = {"2026-09-14": "Gaziler Günü", "2026-09-28": "Hayvanları Koruma Günü", "2026-10-05": "Ahilik Kültürü Haftası", "2026-10-26": "Cumhuriyet Bayramı", "2026-11-02": "Kızılay Haftası\nOrgan Bağışı Haftası\nLösemili Çocuklar Haftası", "2026-11-09": "Atatürk Haftası\nAfet Eğitimi Hazırlık Günü (12 Kasım)", "2026-11-23": "Öğretmenler Günü", "2026-11-30": "Dünya Engelliler Günü", "2026-12-07": "İnsan Hakları ve Demokrasi Haftası", "2026-12-14": "Tutum, Yatırım ve Türk Malları Haftası", "2027-01-11": "Enerji Tasarrufu Haftası", "2027-02-22": "Vergi Haftası", "2027-03-01": "Yeşilay Haftası\nGirişimcilik Haftası", "2027-03-15": "Türk Dünyası ve Toplulukları Haftası\nŞehitler Günü", "2027-03-29": "Dünya Otizm Farkındalık Günü\nKütüphaneler Haftası", "2027-04-05": "Kişisel Verileri Koruma Günü", "2027-04-19": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı", "2027-04-26": "Kût´ül Amâre Zaferi", "2027-05-03": "Trafik ve İlkyardım Haftası\nAnneler Günü", "2027-05-10": "Engelliler Haftası", "2027-05-17": "Atatürk'ü Anma ve Gençlik ve Spor Bayramı", "2027-05-24": "Etik Günü\nİstanbul´un Fethi", "2027-06-07": "Çevre ve İklim Değişikliği Haftası"};
 export const DONEM1 = ['2026-09-14', '2027-01-22'];
@@ -132,7 +159,8 @@ export const EVRAK = [
 
 // Öğrenci kulüpleri: TYMM Sosyal Etkinlikler Politika Belgesi (Ekim 2026) 48 kulüp, 8'i zorunlu
 export const KULUPLER_ZORUNLU = ['Kızılay Kulübü', 'Yeşilay Kulübü', 'Beyazay Kulübü', 'Siberay Kulübü', 'Tarih ve Kültürel Miras Kulübü', 'Tabiat ve Yaşanabilir Çevre Kulübü', 'Sağlıklı Yaşam ve Fiziksel Aktivite Kulübü', 'Yaşam Becerileri Kulübü'];
-export const KULUPLER_DIGER = ['Bilim ve Teknoloji Kulübü', 'Kültür ve Sanat Kulübü', 'Medya ve İletişim Kulübü', 'Müzik Kulübü', 'Spor Kulübü', 'Tiyatro ve Drama Kulübü', 'Uzay ve Astronomi Kulübü', 'Fotoğrafçılık Kulübü', 'Edebiyat Kulübü', 'Sosyal Yardımlaşma Kulübü'];
+// TYMM Sosyal Etkinlikler Politika Belgesi (2026) ile belirlenen diğer kulüpler
+export const KULUPLER_DIGER = ['Afet Farkındalığı Kulübü', 'Ahilik ve Fütüvvet Kulübü', 'Akıl ve Zekâ Oyunları Kulübü', 'Analoji ve Tasarım Kulübü', 'Ata Sporları Kulübü', 'Bilim ve Teknoloji Kulübü', 'ÇEDES Kulübü', 'Çocuk Oyunları Kulübü', 'Demokrasi ve İnsan Hakları Kulübü', 'Dijital Beceriler Kulübü', 'Dijital Sanatlar Kulübü', 'Dijital Vatandaşlık Kulübü', 'Dil, Hitabet ve İletişim Kulübü', 'Diplomasi ve Müzakere Kulübü', 'Edebiyat ve Yazarlık Kulübü', 'Felsefe ve Münazara Kulübü', 'Fotoğrafçılık ve Film Kulübü', 'Geleneksel Sanatlar Kulübü', 'Gezi ve Turizm Kulübü', 'Girişimcilik ve Üretkenlik Kulübü', 'Görsel Sanatlar Kulübü', 'Halk Oyunları Kulübü', 'Havacılık ve Uzay Kulübü', 'İyilik Hareketi Kulübü', 'İzcilik ve Doğa Sporları Kulübü', 'Kapsayıcı Yaşam Kulübü', 'Kültür ve Yayıncılık Kulübü', 'Matematik Kulübü', 'Medeniyet ve Düşünce Kulübü', 'Medya ve Bilgi Okuryazarlığı Kulübü', 'Mesleki Tanıtım ve Mesleki Gelişim Kulübü', 'Müzik Kulübü', 'Nezaket Hareketi Kulübü', 'Proje ve Araştırma Kulübü', 'Sahne Sanatları Kulübü', 'Sıfır Atık Kulübü', 'Sosyal Bilimler Kulübü', 'Spor Kulübü', 'Tasarım ve Mühendislik Kulübü', 'Trafik ve İlkyardım Kulübü', 'Yapay Zekâ Kulübü'];
 export const KULUP_BELGELERI = [
   ['yillik', 'Kulüp yıllık çalışma planı', 'Ay ay tarih, amaç ve yapılacak etkinlikler tablosu; danışman öğretmen imzası ve okul müdürü onayı (Sosyal Etkinlikler uygulama kılavuzu EK-2 biçimi).'],
   ['ilk', 'İlk toplantı ve görev dağılımı tutanağı', 'Kulübün ilk toplantısı: gündem, başkan ve yönetim seçimi, görev dağılımı tablosu (öğrenci adı yerine okul no ve sınıf alanı), kararlar.'],

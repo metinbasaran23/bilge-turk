@@ -5,6 +5,7 @@ import { gununDersleri, tatilMi, haftaSatiri, haftaNo, yillikFor, programSatiri 
 import { DONEM1, DONEM2, TAKVIM } from '../data.js';
 import { okulHaftalari, yillikBloklar, yillikBaslik, yillikAlanlar, SATIR_JSON, satirOku } from '../yillik.js';
 import { htmlBelge, wordIndir } from '../belge.js';
+import { duzeySelect, dersSelect, sinifSelect } from '../secim.js';
 import { icerikOner } from '../icerik.js';
 
 let el, day = ymd(), tab = 'gunluk';
@@ -175,11 +176,11 @@ async function prepareWeek(btn) {
 }
 
 function extraLesson() {
-  const m = modal('Ders ekle', `<div class="form"><label class="f">Sınıf/şube<input id="xS" placeholder="6/B"></label><label class="f">Ders<input id="xD" value="${esc(S().brans || '')}"></label><label class="f">Saat<input id="xB" type="time"></label></div>
+  const m = modal('Ders ekle', `<div class="form"><label class="f">Sınıf${sinifSelect('xS', '', 'xD')}</label><label class="f">Ders${dersSelect('xD', '')}</label><label class="f">Saat<input id="xB" type="time"></label></div>
     <div class="row end"><button class="btn red" id="xGo">Ekle ve plan hazırla</button></div>`);
   m.el.querySelector('#xGo').onclick = () => {
     const l = { sinif: m.el.querySelector('#xS').value.trim(), ders: m.el.querySelector('#xD').value.trim(), bas: m.el.querySelector('#xB').value, ekstra: true };
-    if (!l.sinif) return toast('Sınıf yazın', 'err');
+    if (!l.sinif || !l.ders) return toast('Sınıf ve ders seçin', 'err');
     m.close(); genPlan(parseYmd(day), l, null);
   };
 }
@@ -238,8 +239,9 @@ function viewYillik(y) {
 }
 
 function yForm(f = {}) {
-  return `<div class="form"><label class="f">Sınıf düzeyi<select id="ySn">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `<option ${String(i) === String(f.sinif || 6) ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-    <label class="f">Ders<input id="yDr" value="${esc(f.ders || S().brans || '')}"></label><label class="f">Haftalık saat<input id="ySa" type="number" min="1" max="10" value="2"></label></div>`;
+  const lvl = String(f.sinif || '6');
+  return `<div class="form"><label class="f">Sınıf düzeyi${duzeySelect('ySn', lvl, 'yDr')}</label>
+    <label class="f">Ders${dersSelect('yDr', lvl, f.ders || '')}</label><label class="f">Haftalık saat<select id="ySa">${[1, 2, 3, 4, 5, 6].map(i => `<option ${i === 2 ? 'selected' : ''}>${i}</option>`).join('')}</select></label></div>`;
 }
 const yRead = m => ({ sinif: m.el.querySelector('#ySn').value, ders: m.el.querySelector('#yDr').value.trim(), saat: +m.el.querySelector('#ySa').value || 2 });
 
@@ -247,7 +249,7 @@ export function newYillik(f0 = {}) {
   const m = modal('Yıllık plan oluştur', `${yForm(f0)}<p class="muted">Türkiye Yüzyılı Maarif Modeli öğretim programına ve 2026-2027 takvimine göre (tatil haftaları çıkarılmış ${okulHaftalari().length} hafta) hazırlanır. Kontrol edip düzeltmeniz önerilir.</p>
     <div class="row end"><button class="btn red" id="yGo">Oluştur</button></div><div id="yOut"></div>`, { wide: true });
   m.el.querySelector('#yGo').onclick = async ev => {
-    const f = yRead(m); if (!f.ders) return toast('Ders adı yazın', 'err');
+    const f = yRead(m); if (!f.ders || !f.sinif) return toast('Sınıf ve ders seçin', 'err');
     const btn = ev.target; btn.disabled = true; btn.textContent = 'Program inceleniyor…';
     const out = m.el.querySelector('#yOut'); out.innerHTML = '<p class="muted">Bu işlem 1-2 dakika sürebilir.</p>';
     const weeks = okulHaftalari();

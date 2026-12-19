@@ -1,6 +1,7 @@
 // Sorular: soru üretme, yazılı hazırlama, tekrar sorulacaklar (görüntü/ses kaydı), tahta oyunları
 import { $, esc, ymd, parseYmd, addDays, fmtDate, store, modal, toast, confirmBox, uid, S, md,
   ask, aiError, aiReady, runAI, download, docHTML, copyText, mediaButtons, bindMedia, mediaHTML, micButton, shrink, blobOf, slug } from '../core.js';
+import { sinifSelect, dersSelect } from '../secim.js';
 import { haftaSatiri, yillikFor, programSatiri } from '../okul.js';
 import { OYUN_TURLERI } from '../data.js';
 import { runGame, gameFile } from '../game.js';
@@ -19,11 +20,10 @@ export function render(root, hash) {
   draw();
 }
 
-const sinifSec = (id, v = '') => {
-  const list = [...new Set((S().program || []).map(p => p.sinif))].sort();
-  return `<label class="f">Sınıf<input id="${id}" list="${id}L" value="${esc(v)}" placeholder="6/A ya da 6"><datalist id="${id}L">${list.map(s => `<option value="${esc(s)}">`).join('')}</datalist></label>`;
-};
-const dersIn = (id, v) => `<label class="f">Ders<input id="${id}" value="${esc(v ?? S().brans ?? '')}"></label>`;
+// Sınıf seçilince o sınıfın dersleri gelir; programdaki şube seçilirse dersi kendiliğinden seçilir
+const sinifSec = (id, v = '') => `<label class="f">Sınıf${sinifSelect(id, v, id.replace(/S$/, 'D'))}</label>`;
+const dersIn = (id, v) => { const sid = id.replace(/D$/, 'S'); return `<label class="f">Ders${dersSelect(id, dersSinif[sid] || '', v || '')}</label>`; };
+const dersSinif = {};
 const kazanimOf = (sinif, ders) => { const y = yillikFor(sinif, ders); const r = y && haftaSatiri(y); return r ? `${r.konu} — ${r.cikti}` : ''; };
 
 function draw() {
@@ -102,7 +102,7 @@ Biçim: üstte okul adı/ad-soyad/numara için boş satırlar; sorular numaralı
     b.innerHTML = `<div class="card"><h3>Yeni tahta oyunu</h3>
       <p class="muted">Pardus ETAP tahtada tam ekran oynanır. "İndir" ile tek dosya olarak alıp tahtada internetsiz açabilirsiniz.</p>
       <div class="form"><label class="f">Oyun türü<select id="gT">${OYUN_TURLERI.map(o => `<option value="${o.k}">${o.t} — ${o.d}</option>`).join('')}</select></label>
-      ${sinifSec('gS', p.sinif || '')}${dersIn('gD', p.ders)}<label class="f">Konu<input id="gK" value="${esc(p.konu || '')}" placeholder="Boşsa bu haftanın konusu"></label>
+      ${(dersSinif.gS = p.sinif || '', sinifSec('gS', p.sinif || ''))}${dersIn('gD', p.ders)}<label class="f">Konu<input id="gK" value="${esc(p.konu || '')}" placeholder="Boşsa bu haftanın konusu"></label>
       <label class="f">Soru/kart sayısı<input id="gN" type="number" min="4" max="20" value="10"></label></div>
       <div class="row end"><button class="btn red" id="gGo">Oyunu üret</button></div><div id="gOut"></div></div>
       <div class="sec"><h3>Oyunlarım</h3></div><div class="grid" id="gList"></div>`;

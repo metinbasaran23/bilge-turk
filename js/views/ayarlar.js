@@ -1,6 +1,7 @@
 // Ayarlar: profil, ders programı, kişisel bağlantılar; izinler ve gizlilik bilgisi
 import { $, esc, store, toast, S, cap, GUN, safeUrl, ask, aiError, aiReady, shrink, yerel, download } from '../core.js';
 import { dersListem } from '../okul.js';
+import { duzeySelect, subeSelect, dersSelect, duzeyOf, bransSelect } from '../secim.js';
 
 let prog = [], links = [];
 
@@ -11,14 +12,14 @@ export function render(root) {
   root.innerHTML = `<h2>Ayarlar ve izinler</h2>
   <div class="card"><h3>Profil</h3><div class="form">
     <label class="f">Adınız (isteğe bağlı)<input id="sA" value="${esc(s.ad || '')}"></label>
-    <label class="f">Branş<input id="sB" value="${esc(s.brans || '')}" placeholder="Bilişim Teknolojileri ve Yazılım"></label>
+    <label class="f">Branş${bransSelect('sB', s.brans || '')}</label>
     <label class="f">Kademe<select id="sK">${['İlkokul', 'Ortaokul', 'Lise', 'İmam Hatip Ortaokulu', 'Mesleki ve Teknik Anadolu Lisesi'].map(k => `<option ${s.kademe === k ? 'selected' : ''}>${k}</option>`).join('')}</select></label>
     <label class="f">Ders süresi (dk)<input id="sD" type="number" value="${esc(s.dersSuresi || 40)}"></label>
     <label class="f full">Görevler (isteğe bağlı)<input id="sG" value="${esc(s.gorevler || '')}" placeholder="Zümre başkanı, sınıf rehber öğretmeni, kulüp danışmanı…"></label></div></div>
 
   <div class="card" style="margin-top:14px"><h3>Haftalık ders programı</h3>
     <p class="muted">Ana sayfadaki "sıradaki ders" ve günlük planlar bu tablodan gelir.</p>
-    <div class="scroll"><table class="stack"><thead><tr><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th>Sınıf/şube</th><th>Ders</th><th></th></tr></thead><tbody id="sP"></tbody></table></div>
+    <div class="scroll"><table class="stack"><thead><tr><th>Gün</th><th>Başlangıç</th><th>Bitiş</th><th>Sınıf</th><th>Şube</th><th>Ders</th><th>Başka okulsa</th><th></th></tr></thead><tbody id="sP"></tbody></table></div>
     <div class="row" style="margin-top:8px"><button class="btn ghost sm" id="sPAdd">＋ Ders ekle</button><label class="btn ghost sm">📷 Programı fotoğraftan oku<input type="file" accept="image/*" hidden id="sPImg"></label><span class="muted" id="sPSt"></span></div>
     <p class="muted" style="font-size:14px">Okulun verdiği ders programının (e-Okul, aSc vb.) ekran görüntüsünü ya da fotoğrafını seçin; satırlar tabloya yazılır, kontrol edip "Ayarları kaydet"e basın. Farklı okullardaki dersler için sınıf kutusuna okul adını da yazabilirsiniz.</p></div>
 
@@ -60,7 +61,7 @@ export function render(root) {
     <p class="muted">İzinleri claude.ai'de bu sayfanın menüsünden ya da Ayarlar > Bağlayıcılar bölümünden geri alabilirsiniz.</p>
   </div>`;
   drawProg(); drawLinks();
-  $('#sPAdd').onclick = () => { prog.push({ g: 0, bas: '08:40', bit: '09:20', sinif: '', ders: $('#sB').value }); drawProg(); };
+  $('#sPAdd').onclick = () => { prog.push({ g: 0, bas: '08:40', bit: '09:20', sinif: '', ders: '' }); drawProg(); };
   $('#sLAdd').onclick = () => { links.push({ t: '', u: 'https://', n: '' }); drawLinks(); };
   root.addEventListener('input', onInput);
   root.addEventListener('change', onInput);
@@ -96,22 +97,33 @@ Yalnızca JSON: {"program":[{"g":0,"bas":"HH:MM","bit":"HH:MM","sinif":"7/A","de
 const st = c => c ? '<span class="tag green">Açık</span>' : '<span class="tag">Kapalı</span>';
 
 function drawProg() {
-  prog.sort((a, b) => a.g - b.g || String(a.bas).localeCompare(b.bas));
   $('#sP').innerHTML = prog.map((p, i) => `<tr>
     <td><select data-p="${i}" data-k="g" aria-label="Gün">${GUN.slice(0, 5).map((g, k) => `<option value="${k}" ${+p.g === k ? 'selected' : ''}>${g}</option>`).join('')}</select></td>
     <td><input type="time" data-p="${i}" data-k="bas" value="${esc(p.bas)}" aria-label="Başlangıç"></td>
     <td><input type="time" data-p="${i}" data-k="bit" value="${esc(p.bit || '')}" aria-label="Bitiş"></td>
-    <td><input data-p="${i}" data-k="sinif" value="${esc(p.sinif)}" placeholder="6/A" aria-label="Sınıf"></td>
-    <td><input data-p="${i}" data-k="ders" value="${esc(p.ders || '')}" aria-label="Ders"></td>
-    <td><button class="icon" data-px="${i}" aria-label="Sil">✕</button></td></tr>`).join('') || '<tr><td colspan="6" class="muted">Ders yok. "＋ Ders ekle" ile başlayın.</td></tr>';
+    <td>${duzeySelect(`sPs${i}`, p.sinif, `sPd${i}`).replace('<select ', `<select data-p="${i}" data-k="lvl" `)}</td>
+    <td>${subeSelect(`sPb${i}`, parca(p.sinif).sube).replace('<select ', `<select data-p="${i}" data-k="sube" `)}</td>
+    <td>${dersSelect(`sPd${i}`, p.sinif, p.ders || '').replace('<select ', `<select data-p="${i}" data-k="ders" `)}</td>
+    <td><input data-p="${i}" data-k="okul" value="${esc(parca(p.sinif).okul)}" placeholder="Okul adı" aria-label="Başka okul"></td>
+    <td><button class="icon" data-px="${i}" aria-label="Sil">✕</button></td></tr>`).join('') || '<tr><td colspan="8" class="muted">Ders yok. "＋ Ders ekle" ile başlayın.</td></tr>';
 }
 function drawLinks() {
   $('#sL').innerHTML = links.map((l, i) => `<div class="form" style="margin-bottom:6px;grid-template-columns:minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto">
     <input data-l="${i}" data-k="t" value="${esc(l.t)}" placeholder="Ad" aria-label="Bağlantı adı"><input data-l="${i}" data-k="u" value="${esc(l.u)}" aria-label="Adres"><input data-l="${i}" data-k="n" value="${esc(l.n || '')}" placeholder="Not" aria-label="Not"><button class="icon" data-lx="${i}" aria-label="Sil">✕</button></div>`).join('');
 }
+// "7/A", "6. sınıf (Kurtuluş Ortaokulu)" gibi sınıf yazısını parçalar ve geri birleştirir
+function parca(s) {
+  s = String(s || '');
+  return { lvl: duzeyOf(s), sube: s.match(/^\s*\d+\s*[\/\-]\s*([A-ZÇĞİÖŞÜ])/)?.[1] || '', okul: s.match(/\(([^)]+)\)/)?.[1] || '' };
+}
+const birlestir = ({ lvl, sube, okul }) => (lvl ? (sube ? `${lvl}/${sube}` : `${lvl}. sınıf`) + (okul ? ` (${okul.trim()})` : '') : '');
 function onInput(e) {
   const t = e.target, k = t.dataset.k; if (!k) return;
-  if (t.dataset.p != null) prog[+t.dataset.p][k] = k === 'g' ? +t.value : t.value;
+  if (t.dataset.p != null) {
+    const p = prog[+t.dataset.p];
+    if (['lvl', 'sube', 'okul'].includes(k)) p.sinif = birlestir({ ...parca(p.sinif), [k]: t.value });
+    else p[k] = k === 'g' ? +t.value : t.value;
+  }
   if (t.dataset.l != null) links[+t.dataset.l][k] = t.value;
 }
 async function save() {
@@ -120,7 +132,7 @@ async function save() {
   const s = S();
   const { id, ...rest } = s;
   await store.save('settings', 'main', { ...rest, ad: $('#sA').value.trim(), brans: $('#sB').value.trim(), kademe: $('#sK').value, dersSuresi: +$('#sD').value || 40, gorevler: $('#sG').value.trim(),
-    program: prog.filter(p => p.sinif).map(p => ({ g: +p.g, bas: p.bas, bit: p.bit, sinif: p.sinif.trim(), ders: (p.ders || '').trim() })),
+    program: prog.filter(p => p.sinif).sort((a, b) => a.g - b.g || String(a.bas).localeCompare(b.bas)).map(p => ({ g: +p.g, bas: p.bas, bit: p.bit, sinif: p.sinif.trim(), ders: (p.ders || '').trim() })),
     links: links.filter(l => l.t && safeUrl(l.u)) });
   const dl = dersListem(), eksik = dl.filter(x => !x.yillik).length;
   toast(dl.length ? `Kaydedildi. Programınızdan ${dl.length} ders tanındı: ${dl.map(x => x.sinif + '. sınıf ' + x.ders).join(', ')}${eksik ? `. ${eksik} dersin yıllık planını ana sayfadan hazırlatabilirsiniz.` : ''}` : 'Ayarlar kaydedildi');
@@ -131,7 +143,7 @@ export function refresh(col) {
   if (col === 'settings' && !prog.length && !links.length && $('#sP')) {
     const s = S(); prog = (s.program || []).map(p => ({ ...p })); links = (s.links || []).map(l => ({ ...l }));
     if (!$('#sA').value) $('#sA').value = s.ad || '';
-    if (!$('#sB').value) $('#sB').value = s.brans || '';
+    if (!$('#sB').value && s.brans) { const b = $('#sB'); if (![...(b.options || [])].some(o => o.value === s.brans)) b.insertAdjacentHTML?.('afterbegin', `<option>${esc(s.brans)}</option>`); b.value = s.brans; }
     if (s.kademe) $('#sK').value = s.kademe;
     if (s.dersSuresi) $('#sD').value = s.dersSuresi;
     if (!$('#sG').value) $('#sG').value = s.gorevler || '';

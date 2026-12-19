@@ -7,6 +7,7 @@ import { SABLONLAR } from '../sablonlar.js';
 import { bekleyenEvrak } from '../okul.js';
 import { belgeUret, docId } from '../uret.js';
 import { wordIndir, htmlBelge } from '../belge.js';
+import { kulupSelect } from '../secim.js';
 
 let el, calisiyor = false;
 const DUR = { eksik: ['Hazırlanmadı', 'amber'], hazir: ['Hazırlandı, alanları doldurun', 'blue'], yuklendi: ['Yüklendi', 'blue'], tamam: ['Tamam', 'green'], yok: ['Gerekmiyor', ''] };
@@ -172,9 +173,8 @@ function open(ev) {
 function kulupBolum(cur) {
   const hazir = KULUP_BELGELERI.map(([k, t]) => [k, t, belgeOf('e-kulup-' + k)]);
   return `<h4>Kulüp dosyası</h4>
-    <p class="muted">Ekim 2026'da yayımlanan TYMM Sosyal Etkinlikler Politika Belgesi'yle 48 kulüp belirlendi; ${KULUPLER_ZORUNLU.length} tanesi her okulda zorunlu. Belgeler güncel yönetmelik ve resmî yazılara göre, internette aranarak hazırlanır.</p>
-    <label class="f">Danışmanı olduğunuz kulüp<input id="vK" list="kulupList" value="${esc(cur.kulupAdi || '')}" placeholder="Ör. Siberay Kulübü"></label>
-    <datalist id="kulupList">${[...KULUPLER_ZORUNLU.map(k => k + ' (zorunlu)'), ...KULUPLER_DIGER].map(k => `<option value="${esc(k.replace(' (zorunlu)', ''))}">${esc(k)}</option>`).join('')}</datalist>
+    <p class="muted">Ekim 2026'da yayımlanan TYMM Sosyal Etkinlikler Politika Belgesi'yle kulüpler belirlendi (listede hepsi var); ${KULUPLER_ZORUNLU.length} tanesi her okulda zorunlu. Belgeler güncel yönetmelik ve resmî yazılara göre, internette aranarak hazırlanır.</p>
+    <label class="f">Danışmanı olduğunuz kulüp${kulupSelect('vK', cur.kulupAdi || '')}</label>
     <ul class="list" style="margin-top:8px">${hazir.map(([k, t, d]) => `<li class="item"><input type="checkbox" class="check" data-kb="${k}" ${d ? '' : 'checked'} aria-label="${esc(t)}"><span class="t"><b>${esc(t)}</b><small>${d ? 'Hazır' : 'Hazırlanmadı'}</small></span>${d ? `<button class="btn ghost sm" data-kw="${k}">Word indir</button><a class="btn ghost sm" href="#sablonlar-e-kulup-${k}">Doldur</a>` : ''}</li>`).join('')}</ul>
     <div class="row"><button class="btn red" id="vKGen">Seçilenleri hazırla</button><span class="muted" id="vKSt"></span></div>`;
 }
@@ -185,7 +185,7 @@ function bindKulup(m, ev, save) {
   });
   m.el.querySelector('#vKGen').onclick = async e => {
     const ad = m.el.querySelector('#vK').value.trim();
-    if (!ad) return toast('Önce kulübün adını yazın', 'err');
+    if (!ad) return toast('Önce kulübünüzü seçin', 'err');
     if (!aiReady()) return toast('Yapay zekâ bu görünümde kapalı.', 'err');
     const sec = [...m.el.querySelectorAll('[data-kb]')].filter(c => c.checked).map(c => KULUP_BELGELERI.find(x => x[0] === c.dataset.kb));
     if (!sec.length) return toast('Hazırlanacak belgeyi işaretleyin', 'err');

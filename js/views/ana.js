@@ -3,6 +3,7 @@ import { $, esc, ymd, pad, GUN, AY, fmtDate, store, S, cap, md, addDays, modal, 
 import { haftaNo, donem, siradakiOlay, gunFarki, donemIlerleme, simdikiDers, haftaSatiri, bekleyenEvrak, tatilMi, gununDersleri, yillikFor, secilenDersler, dersListem } from '../okul.js';
 import { YIL, TAKVIM } from '../data.js';
 import { icerikOner } from '../icerik.js';
+import { duzeySelect, dersSelect } from '../secim.js';
 
 let timer = null, calUnsub = null, calEvents = null, el = null;
 
@@ -144,7 +145,7 @@ function secimAc() {
     const dl = dersListem();
     return `<p class="muted">Ders programınızdaki dersler kendiliğinden listelenir. Programda olmayan bir dersi (ör. başka okulda girdiğiniz ders) buradan ekleyin.</p>
       <ul class="list">${dl.map(x => `<li class="item"><span class="t"><b>${esc(x.sinif)}. sınıf · ${esc(x.ders)}</b><small>${x.kaynak === 'program' ? 'Ders programından' + (x.subeler.length ? ': ' + esc(x.subeler.join(', ')) : '') : 'Sizin eklediğiniz'}${x.yillik ? ' · yıllık plan var' : ' · yıllık plan yok'}</small></span>${x.kaynak === 'ek' ? `<button class="icon" type="button" data-eksil="${esc(x.sinif)}|${esc(x.ders)}" aria-label="Kaldır">🗑</button>` : ''}</li>`).join('') || '<li class="muted">Henüz ders yok. Ayarlar\'dan ders programınızı girin.</li>'}</ul>
-      <div class="form" style="margin-top:12px"><label class="f">Sınıf düzeyi<select id="ekS">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `<option ${i === 5 ? 'selected' : ''}>${i}</option>`).join('')}</select></label><label class="f">Ders adı<input id="ekD" placeholder="Ör. Robotik Kodlama"></label></div>
+      <div class="form" style="margin-top:12px"><label class="f">Sınıf düzeyi${duzeySelect('ekS', '5', 'ekD')}</label><label class="f">Ders${dersSelect('ekD', '5')}</label></div>
       <div class="row end"><button class="btn red" id="ekOk" type="button">Dersi ekle</button></div>`;
   };
   const m = modal('Derslerim', `<div id="ekBox">${ciz()}</div>`);
@@ -152,7 +153,7 @@ function secimAc() {
     const box = m.el.querySelector('#ekBox');
     box.querySelector('#ekOk').onclick = async () => {
       const ders = box.querySelector('#ekD').value.trim(), sinif = box.querySelector('#ekS').value;
-      if (!ders) return toast('Ders adını yazın', 'err');
+      if (!ders || !sinif) return toast('Sınıf ve ders seçin', 'err');
       await store.patch('settings', 'main', { ekDersler: [...(S().ekDersler || []), { sinif, ders }] });
       toast('Ders eklendi'); box.innerHTML = ciz(); bagla();
     };
