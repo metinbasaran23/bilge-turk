@@ -1,6 +1,6 @@
 // Ana sayfa: tarih, saat, sıradaki ders, haftanın öğrenme çıktıları, bugün, bekleyenler
 import { $, esc, ymd, pad, GUN, AY, fmtDate, store, S, cap, md, addDays, modal, toast } from '../core.js';
-import { haftaNo, donem, siradakiOlay, gunFarki, donemIlerleme, simdikiDers, haftaSatiri, bekleyenEvrak, tatilMi, gununDersleri, yillikFor, secilenDersler, programDersleri } from '../okul.js';
+import { haftaNo, donem, siradakiOlay, gunFarki, donemIlerleme, simdikiDers, haftaSatiri, bekleyenEvrak, tatilMi, gununDersleri, yillikFor, secilenDersler, dersListem } from '../okul.js';
 import { YIL, TAKVIM } from '../data.js';
 import { icerikOner } from '../icerik.js';
 
@@ -21,7 +21,7 @@ export function render(root) {
     <div class="card now" id="hNow"></div>
   </section>
   <div id="hSetup"></div>
-  <div class="sec"><h3>Derslerimin bu haftaki öğrenme çıktıları</h3><button class="btn ghost sm" id="hSec" type="button">Dersleri seç</button></div>
+  <div class="sec"><h3>Derslerimin bu haftaki öğrenme çıktıları</h3><button class="btn ghost sm" id="hSec" type="button">+ Ders ekle</button></div>
   <div class="grid" id="hKaz"></div>
   <div class="grid2" style="margin-top:14px">
     <div class="card"><h3>Bugün</h3><ul class="list" id="hToday"></ul>
@@ -104,15 +104,16 @@ export function refresh() {
   if (!S().brans) setup.push('<a href="#ayarlar">Ayarlar</a> sayfasında branşınızı ve ders programınızı girin.');
   $('#hSetup').innerHTML = setup.length ? `<div class="note" style="margin:10px 0">${setup.join('<br>')}</div>` : '';
 
-  // seçilen derslerin bu haftaki öğrenme çıktıları
-  const all = store.list('yillik'), sec = secilenDersler();
-  if (!all.length) $('#hKaz').innerHTML = `<div class="card"><p>Henüz yıllık plan yok. Yıllık planı yükleyin ya da oluşturun; her hafta burada o haftanın öğrenme çıktısı çıkar.</p><a class="btn red" href="#dersler-yillik">Yıllık plan ekle</a></div>`;
-  else if (!sec) $('#hKaz').innerHTML = `<div class="card full"><h3>Hangi derslere giriyorsunuz?</h3><p class="muted">Seçtiğiniz derslerin bilgileri ana sayfada, planlarda ve sorularda kullanılır. Ders programınıza uyanlar işaretli geldi.</p>${secimHTML(programDersleri().map(y => y.id))}<div class="row end"><button class="btn red" id="hSecOk" type="button">Seçimi kaydet</button></div></div>`;
-  else $('#hKaz').innerHTML = sec.length ? sec.map(y => {
-    const r = haftaSatiri(y, d);
-    return `<div class="card"><h3>${esc(y.sinif)}. sınıf · ${esc(y.ders)}</h3>${r ? `<div class="kaz"><b>${esc(r.cikti || r.kazanim || '')}</b><small>${esc(r.unite || '')}${r.konu ? ' · ' + esc(r.konu) : ''}</small></div>` : '<p class="muted">Bu hafta için satır yok (tatil ya da plan dışı).</p>'}${r ? `<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-hvid="${esc(y.id)}">▶ Video ve içerik öner</button></div>` : ''}</div>`;
-  }).join('') : '<p class="muted">Ders seçilmedi. "Dersleri seç" ile girdiğiniz dersleri işaretleyin.</p>';
-  $('#hSecOk')?.addEventListener('click', () => kaydetSecim($('#hKaz')));
+  // derslerin bu haftaki öğrenme çıktıları: dersler ders programından kendiliğinden gelir
+  const dl = dersListem(), sec = secilenDersler();
+  const kart = (y, baslik) => { const r = haftaSatiri(y, d); return `<div class="card"><h3>${baslik}</h3>${r ? `<div class="kaz"><b>${esc(r.cikti || r.kazanim || '')}</b><small>${esc(r.unite || '')}${r.konu ? ' · ' + esc(r.konu) : ''}</small></div>` : '<p class="muted">Bu hafta için satır yok (tatil ya da plan dışı).</p>'}${r ? `<div class="row" style="margin-top:8px"><button class="btn ghost sm" type="button" data-hvid="${esc(y.id)}">▶ Video ve içerik öner</button></div>` : ''}</div>`; };
+  if (dl.length) $('#hKaz').innerHTML = dl.map(x => {
+    const bas = `${esc(x.sinif)}. sınıf · ${esc(x.ders)}${x.subeler.length ? ` <small class="muted">(${esc(x.subeler.join(', '))})</small>` : ''}`;
+    return x.yillik ? kart(x.yillik, bas) : `<div class="card"><h3>${bas}</h3><p class="muted">Bu dersin yıllık planı henüz yok. Uygulama öğretim programına göre hazırlar.</p><div class="row"><button class="btn red sm" type="button" data-yplan="${esc(x.sinif)}|${esc(x.ders)}">Yıllık planı hazırla</button></div></div>`;
+  }).join('');
+  else if (sec) $('#hKaz').innerHTML = sec.length ? sec.map(y => kart(y, `${esc(y.sinif)}. sınıf · ${esc(y.ders)}`)).join('') : '<p class="muted">Ders yok. "+ Ders ekle" ile ekleyin.</p>';
+  else $('#hKaz').innerHTML = `<div class="card full"><h3>Derslerinizi tanıyalım</h3><p class="muted">Ayarlar'da ders programınızı yazın ya da fotoğrafını okutun; girdiğiniz dersler ve sınıflar kendiliğinden tanınır.</p><div class="row"><a class="btn red" href="#ayarlar">Ders programını gir</a></div></div>`;
+  $('#hKaz').querySelectorAll('[data-yplan]').forEach(b => b.addEventListener('click', async () => { const [sinif, ders] = b.dataset.yplan.split('|'); (await import('./dersler.js')).newYillik({ sinif, ders }); }));
 
   // bugün: ajanda + Google Takvim
   const ag = store.list('agenda').filter(a => a.date === today).sort((a, b) => (a.time || '99').localeCompare(b.time || '99'));
@@ -137,19 +138,31 @@ export function refresh() {
     ? `<p class="muted">Son kontrol: ${fmtDate(mv.checked.slice(0, 10), true)}</p><ul class="list">${(mv.items || []).slice(0, 3).map(i => `<li class="item"><span class="t"><b>${esc(i.title)}</b><small>${esc(i.date || '')}</small></span></li>`).join('')}</ul>${daysSince(mv.checked) >= 7 ? '<a class="btn red sm" href="#mevzuat">Haftalık kontrolü yap</a>' : ''}`
     : '<p>Mevzuat değişiklikleri henüz kontrol edilmedi.</p><a class="btn red sm" href="#mevzuat">İlk kontrolü yap</a>';
 }
-// Ders seçimi
-function secimHTML(on) {
-  return `<div class="list">${store.list('yillik').sort((a, b) => (a.sinif + a.ders).localeCompare(b.sinif + b.ders, 'tr')).map(y => `<label class="item" style="cursor:pointer"><input type="checkbox" class="check" data-ysec="${esc(y.id)}" ${on.includes(y.id) ? 'checked' : ''}><span class="t"><b>${esc(y.sinif)}. sınıf · ${esc(y.ders)}</b><small>${(y.weeks || []).length} haftalık yıllık plan</small></span></label>`).join('')}</div>`;
-}
-async function kaydetSecim(root) {
-  const ids = [...root.querySelectorAll('[data-ysec]')].filter(c => c.checked).map(c => c.dataset.ysec);
-  await store.patch('settings', 'main', { derslerim: ids });
-  toast(ids.length ? `${ids.length} ders seçildi` : 'Seçim temizlendi');
-}
+// Ders ekle: programdaki dersler kendiliğinden gelir, burada yalnızca program dışı dersler eklenir
 function secimAc() {
-  const cur = S().derslerim || programDersleri().map(y => y.id);
-  const m = modal('Derslerimi seç', `<p class="muted">Yalnızca seçtiğiniz derslerin öğrenme çıktıları ana sayfada görünür; plan ve sorular da bu derslerin yıllık planından çekilir.</p>${secimHTML(cur)}<div class="row end"><button class="btn red" id="ySecOk" type="button">Kaydet</button></div>`);
-  m.el.querySelector('#ySecOk').onclick = async () => { await kaydetSecim(m.el); m.close(); };
+  const ciz = () => {
+    const dl = dersListem();
+    return `<p class="muted">Ders programınızdaki dersler kendiliğinden listelenir. Programda olmayan bir dersi (ör. başka okulda girdiğiniz ders) buradan ekleyin.</p>
+      <ul class="list">${dl.map(x => `<li class="item"><span class="t"><b>${esc(x.sinif)}. sınıf · ${esc(x.ders)}</b><small>${x.kaynak === 'program' ? 'Ders programından' + (x.subeler.length ? ': ' + esc(x.subeler.join(', ')) : '') : 'Sizin eklediğiniz'}${x.yillik ? ' · yıllık plan var' : ' · yıllık plan yok'}</small></span>${x.kaynak === 'ek' ? `<button class="icon" type="button" data-eksil="${esc(x.sinif)}|${esc(x.ders)}" aria-label="Kaldır">🗑</button>` : ''}</li>`).join('') || '<li class="muted">Henüz ders yok. Ayarlar\'dan ders programınızı girin.</li>'}</ul>
+      <div class="form" style="margin-top:12px"><label class="f">Sınıf düzeyi<select id="ekS">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `<option ${i === 5 ? 'selected' : ''}>${i}</option>`).join('')}</select></label><label class="f">Ders adı<input id="ekD" placeholder="Ör. Robotik Kodlama"></label></div>
+      <div class="row end"><button class="btn red" id="ekOk" type="button">Dersi ekle</button></div>`;
+  };
+  const m = modal('Derslerim', `<div id="ekBox">${ciz()}</div>`);
+  const bagla = () => {
+    const box = m.el.querySelector('#ekBox');
+    box.querySelector('#ekOk').onclick = async () => {
+      const ders = box.querySelector('#ekD').value.trim(), sinif = box.querySelector('#ekS').value;
+      if (!ders) return toast('Ders adını yazın', 'err');
+      await store.patch('settings', 'main', { ekDersler: [...(S().ekDersler || []), { sinif, ders }] });
+      toast('Ders eklendi'); box.innerHTML = ciz(); bagla();
+    };
+    box.querySelectorAll('[data-eksil]').forEach(b => b.onclick = async () => {
+      const [sinif, ders] = b.dataset.eksil.split('|');
+      await store.patch('settings', 'main', { ekDersler: (S().ekDersler || []).filter(e => !(String(e.sinif) === sinif && e.ders === ders)) });
+      box.innerHTML = ciz(); bagla();
+    });
+  };
+  bagla();
 }
 
 // Acil ve yapılmayanlar: ana ekranın en üstü

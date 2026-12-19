@@ -3,6 +3,8 @@ import { $, esc, ymd, parseYmd, addDays, monday, GUN, fmtDate, store, modal, toa
   ask, aiError, aiReady, runAI, download, docHTML, copyText, cap, mediaButtons, bindMedia, shrink, micButton, slug } from '../core.js';
 import { gununDersleri, tatilMi, haftaSatiri, haftaNo, yillikFor, programSatiri } from '../okul.js';
 import { DONEM1, DONEM2, TAKVIM } from '../data.js';
+import { okulHaftalari, yillikBloklar, yillikBaslik, yillikAlanlar, SATIR_JSON, satirOku } from '../yillik.js';
+import { htmlBelge, wordIndir } from '../belge.js';
 import { icerikOner } from '../icerik.js';
 
 let el, day = ymd(), tab = 'gunluk';
@@ -38,7 +40,7 @@ function draw() {
     b.innerHTML = `<p class="muted">Yıllık planlar ana sayfada "bu haftanın öğrenme çıktısı" olarak görünür ve günlük planlar bunlara göre hazırlanır.</p>
       <div class="row" style="margin:10px 0"><button class="btn red" id="yNew">Yıllık plan oluştur</button><button class="btn ghost" id="yImp">Fotoğraf ya da dosyadan yükle</button></div>
       <div id="yList"></div>`;
-    $('#yNew').onclick = newYillik;
+    $('#yNew').onclick = () => newYillik();
     $('#yImp').onclick = importYillik;
   }
   refresh();
@@ -59,7 +61,7 @@ export function refresh() {
     $('#yList').innerHTML = ys.length ? ys.map(y => {
       const r = haftaSatiri(y);
       return `<div class="card" style="margin-bottom:12px"><h3 class="row"><span class="grow">${esc(y.sinif)}. sınıf · ${esc(y.ders)}</span>
-        <button class="btn ghost sm" data-yview="${esc(y.id)}">Tabloyu aç</button><button class="btn ghost sm" data-ydl="${esc(y.id)}">İndir</button><button class="icon" data-ydel="${esc(y.id)}" aria-label="Sil">🗑</button></h3>
+        <button class="btn ghost sm" data-yview="${esc(y.id)}">Tabloyu aç</button><button class="btn ghost sm" data-ydl="${esc(y.id)}">Word indir</button><button class="icon" data-ydel="${esc(y.id)}" aria-label="Sil">🗑</button></h3>
         <p class="muted">${(y.weeks || []).length} hafta · haftalık ${esc(y.saat || '?')} saat${y.kaynak ? ' · ' + esc(y.kaynak) : ''}</p>
         ${r ? `<div class="kaz"><b>Bu hafta: ${esc(r.cikti || '')}</b><small>${esc(r.unite || '')} · ${esc(r.konu || '')}</small></div>` : ''}</div>`;
     }).join('') : '<p class="muted">Henüz yıllık plan yok.</p>';
@@ -113,7 +115,7 @@ async function onClick(e) {
     if (ds.pdel) { if (await confirmBox('Plan silinsin mi?')) await store.del('plans', p.id); return; }
   }
   if (ds.yview) return viewYillik(store.get('yillik', ds.yview));
-  if (ds.ydl) { const y = store.get('yillik', ds.ydl); return download(`yillik-plan-${y.sinif}-${slug(y.ders)}.html`, docHTML(`${y.sinif}. Sınıf ${y.ders} Yıllık Planı (2026-2027)`, yTable(y))); }
+  if (ds.ydl) { const y = store.get('yillik', ds.ydl); return wordIndir(yillikBaslik(y), yillikBloklar(y), yillikAlanlar()); }
   if (ds.ydel) { if (await confirmBox('Yıllık plan silinsin mi?')) await store.del('yillik', ds.ydel); }
 }
 
@@ -227,34 +229,22 @@ async function mailDraft(p, btn) {
 }
 
 // ---------- yıllık plan ----------
-export function okulHaftalari() {
-  const weeks = []; let n = 0;
-  const big = TAKVIM.filter(t => t.k === 'tatil' && t.e && (parseYmd(t.e) - parseYmd(t.d)) >= 3 * 864e5);
-  for (let w = parseYmd(DONEM1[0]); ymd(w) <= DONEM2[1]; w = addDays(w, 7)) {
-    const s = ymd(w);
-    if (s > DONEM1[1] && s < DONEM2[0]) continue;
-    if (big.some(t => s >= t.d && s <= t.e)) continue;
-    weeks.push({ hafta: ++n, bas: s, bit: ymd(addDays(w, 4)) });
-  }
-  return weeks;
-}
-function yTable(y) {
-  return `<table class="stack"><thead><tr><th>Hafta</th><th>Tarih</th><th>Ünite/Tema</th><th>Konu</th><th>Öğrenme çıktısı</th><th>Saat</th></tr></thead><tbody>${(y.weeks || []).map(w => `<tr><td>${esc(w.hafta)}</td><td>${w.bas ? esc(fmtDate(w.bas)) : ''}</td><td>${esc(w.unite)}</td><td>${esc(w.konu)}</td><td>${esc(w.cikti)}</td><td>${esc(w.saat || y.saat || '')}</td></tr>`).join('')}</tbody></table>`;
-}
+export { okulHaftalari };
 function viewYillik(y) {
-  const m = modal(`${y.sinif}. sınıf ${y.ders} yıllık planı`, `<div class="scroll">${yTable(y)}</div><p class="muted">Bir satırı düzeltmek için JSON düzenleyicisini kullanın ya da planı yeniden yükleyin.</p>
+  const m = modal(`${y.sinif}. sınıf ${y.ders} yıllık planı`, `<div class="row"><button class="btn red" id="yW">Word olarak indir</button></div><div class="belge">${htmlBelge(yillikBloklar(y), yillikAlanlar())}</div><p class="muted">Sarı alanlar (okul adı, imzalar) Word'de doldurulur; Ayarlar'da okul adını girerseniz kendiliğinden yazılır.</p>
     <details><summary>Gelişmiş: satırları düzenle</summary><textarea id="yJ" style="min-height:300px;font-family:monospace;font-size:13px">${esc(JSON.stringify(y.weeks, null, 1))}</textarea><div class="row end"><button class="btn red" id="yS">Kaydet</button></div></details>`, { wide: true });
+  m.el.querySelector('#yW').onclick = () => wordIndir(yillikBaslik(y), yillikBloklar(y), yillikAlanlar());
   m.el.querySelector('#yS').onclick = async () => { try { const w = JSON.parse(m.el.querySelector('#yJ').value); await store.patch('yillik', y.id, { weeks: w }); m.close(); toast('Kaydedildi'); } catch { toast('JSON hatalı', 'err'); } };
 }
 
-function yForm() {
-  return `<div class="form"><label class="f">Sınıf düzeyi<select id="ySn">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `<option ${i === 6 ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
-    <label class="f">Ders<input id="yDr" value="${esc(S().brans || '')}"></label><label class="f">Haftalık saat<input id="ySa" type="number" min="1" max="10" value="2"></label></div>`;
+function yForm(f = {}) {
+  return `<div class="form"><label class="f">Sınıf düzeyi<select id="ySn">${[1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map(i => `<option ${String(i) === String(f.sinif || 6) ? 'selected' : ''}>${i}</option>`).join('')}</select></label>
+    <label class="f">Ders<input id="yDr" value="${esc(f.ders || S().brans || '')}"></label><label class="f">Haftalık saat<input id="ySa" type="number" min="1" max="10" value="2"></label></div>`;
 }
 const yRead = m => ({ sinif: m.el.querySelector('#ySn').value, ders: m.el.querySelector('#yDr').value.trim(), saat: +m.el.querySelector('#ySa').value || 2 });
 
-function newYillik() {
-  const m = modal('Yıllık plan oluştur', `${yForm()}<p class="muted">Türkiye Yüzyılı Maarif Modeli öğretim programına ve 2026-2027 takvimine göre (tatil haftaları çıkarılmış ${okulHaftalari().length} hafta) hazırlanır. Kontrol edip düzeltmeniz önerilir.</p>
+export function newYillik(f0 = {}) {
+  const m = modal('Yıllık plan oluştur', `${yForm(f0)}<p class="muted">Türkiye Yüzyılı Maarif Modeli öğretim programına ve 2026-2027 takvimine göre (tatil haftaları çıkarılmış ${okulHaftalari().length} hafta) hazırlanır. Kontrol edip düzeltmeniz önerilir.</p>
     <div class="row end"><button class="btn red" id="yGo">Oluştur</button></div><div id="yOut"></div>`, { wide: true });
   m.el.querySelector('#yGo').onclick = async ev => {
     const f = yRead(m); if (!f.ders) return toast('Ders adı yazın', 'err');
@@ -264,9 +254,9 @@ function newYillik() {
     try {
       const r = await ask(`${f.sinif}. sınıf ${f.ders} dersi için 2026-2027 yıllık planı hazırla. Haftalık ${f.saat} ders saati. Türkiye Yüzyılı Maarif Modeli güncel öğretim programını esas al. ${programSatiri(f.ders)} ünite/tema sırası ve öğrenme çıktısı kodlarını programdaki gibi yaz.
 Okul haftaları (tatiller çıkarılmış): ${JSON.stringify(weeks.map(w => [w.hafta, w.bas]))}
-Önemli günler ve haftalar ile ilgili haftalara kısa not eklenebilir. Dönem sonlarına tekrar/değerlendirme haftası koy.
-Yalnızca JSON döndür: {"kaynak":"kullandığın programın adı ve yılı","weeks":[{"hafta":1,"unite":"","konu":"","cikti":"öğrenme çıktısı kodu ve metni","not":""}]} — her okul haftası için bir satır.`, { json: true, search: true, tier: 'complex' });
-      const rows = (r?.weeks || []).map(x => { const w = weeks.find(k => k.hafta === +x.hafta) || {}; return { hafta: +x.hafta, bas: w.bas || '', bit: w.bit || '', unite: x.unite || '', konu: x.konu || '', cikti: x.cikti || '', not: x.not || '' }; });
+MEB'de kullanılan ünitelendirilmiş yıllık plan biçiminde, her hafta için şu sütunları doldur: tema/ünite, içerik çerçevesi (konu), öğrenme çıktısı (kod + metin), süreç bileşenleri, yöntem ve teknikler (anlatım, gösterip yaptırma, proje tabanlı öğrenme gibi), araç-gereç (Pardus'ta çalışan ücretsiz yazılımlar, etkileşimli tahta, EBA/MEBİ gibi), öğrenme becerileri (SDB kodları), değerler (D kodları), okuryazarlık becerileri (OB kodları), ölçme ve değerlendirme. Ders bilgi formundaki tema sürelerine uy. 1. dönemin son haftası (18. hafta) ile 36. hafta "Okul Temelli Planlama", 37. hafta "Sosyal Etkinlik Haftası" olsun. Belirli gün ve haftaları uygulama kendisi ekler, sen yazma.
+Yalnızca JSON döndür: {"kaynak":"kullandığın programın adı ve yılı","weeks":[${SATIR_JSON}]} — her okul haftası için bir satır, hiçbir hafta boş kalmasın.`, { json: true, search: true, tier: 'complex' });
+      const rows = (r?.weeks || []).map(x => satirOku(x, weeks));
       if (!rows.length) throw { message: 'Boş yanıt' };
       await store.save('yillik', `${f.sinif}-${slug(f.ders)}`, { ...f, weeks: rows, kaynak: r.kaynak || 'Yapay zekâ taslağı', created: new Date().toISOString() });
       m.close(); toast('Yıllık plan oluşturuldu');
@@ -293,8 +283,9 @@ function importYillik() {
     try {
       const r = await ask(`Ekteki ${f.sinif}. sınıf ${f.ders} yıllık planını satır satır oku${text.trim() ? ' (metin: """' + text.slice(0, 20000) + '""")' : ''}. Hiçbir satırı uydurma, olduğu gibi aktar.
 2026-2027 okul haftaları: ${JSON.stringify(weeks.map(w => [w.hafta, w.bas]))}. Planın hafta numaralarını/tarihlerini bu listedeki haftalarla eşleştir.
-Yalnızca JSON: {"weeks":[{"hafta":1,"unite":"","konu":"","cikti":"","not":""}]}`, { json: true, images: imgs, tier: 'complex' });
-      const rows = (r?.weeks || []).map(x => { const w = weeks.find(k => k.hafta === +x.hafta) || {}; return { hafta: +x.hafta, bas: w.bas || '', bit: w.bit || '', unite: x.unite || '', konu: x.konu || '', cikti: x.cikti || '', not: x.not || '' }; });
+Plandaki tüm sütunları aktar; planda olmayan sütunu boş bırak. Belirli gün ve haftaları yazma.
+Yalnızca JSON: {"weeks":[${SATIR_JSON}]}`, { json: true, images: imgs, tier: 'complex' });
+      const rows = (r?.weeks || []).map(x => satirOku(x, weeks));
       if (!rows.length) throw { message: 'Satır okunamadı' };
       await store.save('yillik', `${f.sinif}-${slug(f.ders)}`, { ...f, weeks: rows, kaynak: 'Yüklenen plandan', media: media.map(({ file, ...x }) => x), created: new Date().toISOString() });
       await store.save('evrak', 'yillik', { durum: 'yuklendi', ...(store.get('evrak', 'yillik') ? { media: [...(store.get('evrak', 'yillik').media || []), ...media.map(({ file, ...x }) => x)] } : { media: media.map(({ file, ...x }) => x) }) });

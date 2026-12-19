@@ -6,7 +6,7 @@ import { EVRAK, DONEM_ADI, YIL, IZLEME_ALANLARI, IZLEME_KILAVUZU, KULUPLER_ZORUN
 import { SABLONLAR } from '../sablonlar.js';
 import { bekleyenEvrak } from '../okul.js';
 import { belgeUret, docId } from '../uret.js';
-import { wordIndir } from '../belge.js';
+import { wordIndir, htmlBelge } from '../belge.js';
 
 let el, calisiyor = false;
 const DUR = { eksik: ['Hazırlanmadı', 'amber'], hazir: ['Hazırlandı, alanları doldurun', 'blue'], yuklendi: ['Yüklendi', 'blue'], tamam: ['Tamam', 'green'], yok: ['Gerekmiyor', ''] };
@@ -68,8 +68,18 @@ async function onClick(e) {
   const b = e.target.closest('[data-open],[data-gen],[data-word]'); if (!b) return;
   e.preventDefault();
   if (b.dataset.word) { const d = belgeOf(b.dataset.word); if (d) { b.disabled = true; try { await word(d); } finally { b.disabled = false; } } return; }
-  if (b.dataset.gen) { const ev = EVRAK.find(x => x.k === b.dataset.gen); return hazirla(ev, b); }
+  if (b.dataset.gen) { const ev = EVRAK.find(x => x.k === b.dataset.gen); if (await hazirla(ev, b)) sonuc(ev); return; }
   open(EVRAK.find(x => x.k === b.dataset.open));
+}
+
+// Hazırlanan belge: önizleme, tek dokunuşla Word
+function sonuc(ev) {
+  const d = belgeOf(bk(ev)); if (!d) return;
+  const v = { ...(S().alanlar || {}), ...(d.v || {}) };
+  const m = modal(d.t, `<div class="row"><button class="btn red" id="sW">Word olarak indir</button><a class="btn ghost" href="#sablonlar-${bk(ev)}">Sarı alanları burada doldur</a></div>
+    <div class="belge" style="margin-top:10px">${htmlBelge(d.b || [], v)}</div>`, { wide: true });
+  m.el.querySelector('#sW').onclick = async e => { e.target.disabled = true; try { await word(d); } finally { e.target.disabled = false; } };
+  m.el.querySelector('a')?.addEventListener('click', () => m.close());
 }
 
 // Bir evrakı hazırla: örnek şablon + (varsa) öğretmenin maddeleri ve fotoğrafları

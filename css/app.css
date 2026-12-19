@@ -151,3 +151,7 @@ table{border-collapse:collapse;width:100%;font-size:14px}th,td{border-bottom:1px
 .btn.alarm{background:var(--alarm);color:#fff}
 .tag.pri{background:var(--red);color:#fff}
 .grid>.full{grid-column:1/-1}
+
+.belge-t.genis td{font-size:12px;min-width:84px;line-height:1.35}
+.belge-t.genis tr:first-child td{font-weight:700;background:#e6edf7;text-align:center}
+.belge-t.genis td[colspan]{font-weight:700;background:#f2f4f8;text-align:center}

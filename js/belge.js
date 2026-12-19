@@ -24,7 +24,7 @@ function htmlText(s, v) {
 export function htmlBelge(blocks, v = {}) {
   return blocks.map((b, i) => {
     if (b.p != null) return `<p class="${b.c ? 'c' : ''}${b.r ? ' r' : ''}${/^[^a-zçğıöşü]{4,}$/.test(b.p) ? ' bh' : ''}" data-b="${i}">${htmlText(b.p, v)}</p>`;
-    if (b.t) return `<div class="scroll"><table class="belge-t" data-b="${i}">${b.t.map((r, ri) => `<tr>${r.map((c, ci) => `<td data-r="${ri}" data-c="${ci}" ${r.length === 1 && b.t.some(x => x.length > 1) ? `colspan="${Math.max(...b.t.map(x => x.length))}"` : ''}>${htmlText(c, v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
+    if (b.t) return `<div class="scroll"><table class="belge-t${Math.max(...b.t.map(x => x.length)) > 6 ? ' genis' : ''}" data-b="${i}">${b.t.map((r, ri) => `<tr>${r.map((c, ci) => `<td data-r="${ri}" data-c="${ci}" ${r.length === 1 && b.t.some(x => x.length > 1) ? `colspan="${Math.max(...b.t.map(x => x.length))}"` : ''}>${htmlText(c, v)}</td>`).join('')}</tr>`).join('')}</table></div>`;
     return '';
   }).join('');
 }
@@ -69,21 +69,32 @@ export async function wordIndir(title, blocks, v) {
   try { D = await loadDocx(); } catch (e) { toast(e.message, 'err'); return; }
   const border = { style: D.BorderStyle.SINGLE, size: 4, color: '444444' };
   const borders = { top: border, bottom: border, left: border, right: border };
+  // Geniş tablolar (yıllık plan gibi) yatay sayfaya, küçük yazıyla
+  const genis = blocks.some(b => b.t && Math.max(...b.t.map(r => r.length)) > 6);
   const children = [];
   for (const b of blocks) {
     if (b.p != null) {
       const head = /^[^a-zçğıöşü]{4,}$/.test(b.p);
-      children.push(new D.Paragraph({ children: runs(D, b.p, v, { bold: head, font: 'Times New Roman', size: 22 }), alignment: b.c || head ? D.AlignmentType.CENTER : b.r ? D.AlignmentType.RIGHT : D.AlignmentType.JUSTIFIED, spacing: { after: 120 } }));
+      children.push(new D.Paragraph({ children: runs(D, b.p, v, { bold: head, font: 'Times New Roman', size: genis ? 20 : 22 }), alignment: b.c || head ? D.AlignmentType.CENTER : b.r ? D.AlignmentType.RIGHT : D.AlignmentType.JUSTIFIED, spacing: { after: genis ? 60 : 120 } }));
     } else if (b.t) {
-      const cols = Math.max(...b.t.map(r => r.length));
+      const cols = Math.max(...b.t.map(r => r.length)), ilk = b.yillik || cols > 6;
+      const size = cols > 8 ? 14 : cols > 6 ? 16 : 20;
       children.push(new D.Table({
         width: { size: 100, type: D.WidthType.PERCENTAGE },
-        rows: b.t.map(r => new D.TableRow({ children: r.map(c => new D.TableCell({ borders, columnSpan: r.length === 1 && cols > 1 ? cols : undefined, children: [new D.Paragraph({ children: runs(D, c, v, { font: 'Times New Roman', size: 20 }) })] })) })),
+        rows: b.t.map((r, ri) => {
+          const bas = ilk && ri === 0, tek = r.length === 1 && cols > 1;
+          return new D.TableRow({ tableHeader: bas, cantSplit: true, children: r.map(c => new D.TableCell({
+            borders, columnSpan: tek ? cols : undefined,
+            shading: bas ? { fill: 'D9E2F3', type: D.ShadingType.CLEAR, color: 'auto' } : tek && ilk ? { fill: 'F2F2F2', type: D.ShadingType.CLEAR, color: 'auto' } : undefined,
+            children: [new D.Paragraph({ alignment: bas || tek ? D.AlignmentType.CENTER : undefined, children: runs(D, c, v, { font: 'Times New Roman', size, bold: bas || (tek && ilk) }) })],
+          })) });
+        }),
       }));
       children.push(new D.Paragraph({ text: '' }));
     }
   }
-  const doc = new D.Document({ creator: 'BİLGE TÜRK', title, sections: [{ properties: { page: { margin: { top: 1000, bottom: 1000, left: 1000, right: 1000 } } }, children }] });
+  const page = genis ? { size: { orientation: D.PageOrientation.LANDSCAPE }, margin: { top: 600, bottom: 600, left: 600, right: 600 } } : { margin: { top: 1000, bottom: 1000, left: 1000, right: 1000 } };
+  const doc = new D.Document({ creator: 'BİLGE TÜRK', title, sections: [{ properties: { page }, children }] });
   const blob = await D.Packer.toBlob(doc);
   const name = title.replace(/[\\/:*?"<>|]+/g, ' ').trim().slice(0, 80) + '.docx';
   return download(name, blob);

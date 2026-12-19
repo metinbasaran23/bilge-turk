@@ -1,17 +1,19 @@
 // Nasıl kullanılır: adım adım rehber
-import { $ } from '../core.js';
+import { $, yerel } from '../core.js';
+// Telefon/herkese açık sürümde kişiye özel cümleler genel hâliyle gösterilir
+const Y = (kisisel, genel) => (yerel() ? genel : kisisel);
 
 const ADIMLAR = [
   ['Telefon uygulaması ve diğer öğretmenler', [
     ['Kurulum', '#ayarlar', 'Android telefonda BİLGE TÜRK kurulum dosyasını (APK) açın; telefon izin isterse "Bu kaynaktan yüklemeye izin ver"i seçin. Uygulama Claude hesabı olmadan da açılır.'],
     ['Kendi programınız', '#ayarlar', 'Ayarlar sayfasında "Programı fotoğraftan oku" ile okulunuzun verdiği ders programının ekran görüntüsünü seçin ya da dersleri elle girin. Her öğretmen kendi programını, yıllık planını ve evrakını kendi telefonunda tutar.'],
-    ['Yapay zekâ', '#ayarlar', 'Plan, soru ve belge hazırlarken istek kopyalanır ve ücretsiz Claude hesabınız açılır; Claude\'un yanıtını uygulamaya yapıştırırsınız. İsterseniz Ayarlar\'a kendi Claude API anahtarınızı girip bu adımları otomatik yaptırabilirsiniz.'],
+    ['Yapay zekâ', '#ayarlar', 'Ayarlar\'a kendi Claude API anahtarınızı bir kez girin (console.anthropic.com > API Keys). Bundan sonra plan, soru ve belgeler tek dokunuşla hazırlanır ve Word olarak açılır. Anahtarınız yoksa ücretsiz Claude hesabınızla kopyala-yapıştır yoluyla da çalışır.'],
     ['Yedek', '#ayarlar', 'Veriler telefonda saklanır. Ayarlar > Telefon uygulaması > "Yedeği indir" ile ara ara yedek alın; yeni telefonda "Yedekten geri yükle" ile geri getirin.'],
   ]],
   ['İlk kurulum (bir kez, 5 dakika)', [
-    ['Ayarlar ve izinler', '#ayarlar', 'Adınızı, branşınızı ve ders programınızı girin. Ders programı Google Takvim\'inizden okundu; eksik ya da yanlış satır varsa düzeltin.'],
+    ['Ayarlar ve izinler', '#ayarlar', 'Adınızı, branşınızı ve ders programınızı girin (programın fotoğrafını okutabilirsiniz). Girdiğiniz dersler ve sınıflar programdan kendiliğinden tanınır; programda olmayan bir ders için ana sayfadaki "+ Ders ekle"yi kullanın.'],
     ['İzinleri okuyun', '#ayarlar', 'Ayarlar sayfasının altında hangi iznin ne için istendiği ve KVKK açısından nelere dikkat edildiği yazar. Öğrenci adı, T.C. kimlik no gibi kişisel bilgiler yapay zekâya gönderilmez.'],
-    ['Yıllık planları kontrol edin', '#dersler-yillik', 'Yüklediğiniz 7 yıllık plan uygulamaya işlendi. Her hafta ana ekranda o haftanın öğrenme çıktısı çıkar. Yeni bir ders için planı fotoğraftan okutabilir ya da TYMM programından oluşturtabilirsiniz.'],
+    ['Yıllık planları kontrol edin', '#dersler-yillik', Y('Yüklediğiniz 7 yıllık plan tüm sütunlarıyla (tarih, yöntem-teknik, araç-gereç, beceriler, ölçme, belirli gün ve haftalar, ara tatiller) uygulamaya işlendi; "Word indir" ile MEB biçiminde yatay Word dosyası alırsınız. Her hafta ana ekranda o haftanın öğrenme çıktısı çıkar. Yeni bir ders için planı fotoğraftan okutabilir ya da TYMM programından oluşturtabilirsiniz.', 'Dersler > Yıllık planlar bölümünde okulunuzun yıllık planının fotoğrafını okutun ya da TYMM programından oluşturtun. Planlar tarih, yöntem-teknik, araç-gereç, beceriler, ölçme, belirli gün ve haftalar ve ara tatillerle MEB biçiminde hazırlanır; "Word indir" ile yatay Word dosyası alırsınız.')],
   ]],
   ['Her gün', [
     ['Ana sayfaya bakın', '#ana', 'En üstte kırmızı "ACİL" işaretli işler ve yapılmayanlar durur: süresi geçen evrak, tarihi geçmiş ajanda işleri, planı hazırlanmamış dersler. Altında saat, şu anki ya da sıradaki dersiniz ve o dersin bu haftaki öğrenme çıktısı görünür.'],

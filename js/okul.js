@@ -82,15 +82,34 @@ export function programSatiri(ders) {
   return p ? `Esas alınacak öğretim programı: ${p.d} (${p.pdf || p.u}). Öğrenme çıktılarını, süreç bileşenlerini ve kodlarını bu programdaki gibi kullan.`
     : `Esas alınacak öğretim programı: Türkiye Yüzyılı Maarif Modeli ${ders || ''} dersi (${TYMM_ANA} sayfasındaki ilgili ders). Öğrenme çıktılarını programdaki gibi kullan.`;
 }
-// Öğretmenin seçtiği dersler (yıllık plan kimlikleri). Seçilmediyse null.
+// Öğretmenin dersleri: ders programından kendiliğinden (sınıf düzeyi + ders), artı elle eklenenler.
+const duzey = s => String(s || '').match(/\d+/)?.[0] || '';
+export function yillikEslesen(sinif, ders) {
+  let best = null, bs = 0;
+  for (const y of store.list('yillik').filter(y => String(y.sinif) === duzey(sinif))) { const sc = dersBenzer(ders, y.ders); if (sc > bs) { bs = sc; best = y; } }
+  return best;
+}
+export function dersListem() {
+  const m = new Map();
+  const ekle = (sinif, ders, sube, kaynak) => {
+    const lvl = duzey(sinif); if (!lvl || !String(ders || '').trim()) return;
+    const key = lvl + '|' + String(ders).trim().toLocaleLowerCase('tr');
+    const x = m.get(key) || { sinif: lvl, ders: String(ders).trim(), subeler: [], kaynak };
+    if (sube && !x.subeler.includes(sube)) x.subeler.push(sube);
+    m.set(key, x);
+  };
+  for (const p of S().program || []) ekle(p.sinif, p.ders, p.sinif, 'program');
+  for (const e of S().ekDersler || []) ekle(e.sinif, e.ders, '', 'ek');
+  return [...m.values()].sort((a, b) => (a.sinif + a.ders).localeCompare(b.sinif + b.ders, 'tr')).map(x => ({ ...x, yillik: yillikEslesen(x.sinif, x.ders) }));
+}
+// Öğretmenin dersleri (yıllık planlar). Program ya da eklenen ders yoksa eski elle seçim; o da yoksa null.
 export function secilenDersler() {
+  const dl = dersListem();
+  if (dl.length) return [...new Set(dl.map(x => x.yillik).filter(Boolean))];
   const sel = S().derslerim;
   return Array.isArray(sel) ? store.list('yillik').filter(y => sel.includes(y.id)) : null;
 }
-// Ders programıyla eşleşen yıllık planlar: ilk seçim için öneri
-export function programDersleri() {
-  return store.list('yillik').filter(y => (S().program || []).some(p => String(p.sinif).match(/\d+/)?.[0] === String(y.sinif) && dersBenzer(p.ders, y.ders)));
-}
+export const programDersleri = () => secilenDersler() || [];
 export function yillikFor(sinif, ders) {
   const lvl = String(sinif || '').match(/\d+/)?.[0];
   const sec = secilenDersler();

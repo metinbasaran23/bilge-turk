@@ -10,14 +10,14 @@ export const TAKVIM = [
   { d: '2026-09-14', t: '1. dönem başlıyor', k: 'baslangic' },
   { d: '2026-10-28', t: 'Cumhuriyet Bayramı arifesi (öğleden sonra tatil)', k: 'bilgi' },
   { d: '2026-10-29', t: 'Cumhuriyet Bayramı (resmî tatil)', k: 'tatil' },
-  { d: '2026-11-16', e: '2026-11-20', t: '1. dönem ara tatili', k: 'tatil' },
+  { d: '2026-11-16', e: '2026-11-20', t: '1. dönem ara tatili', k: 'tatil', hafta: '1. Ara Tatil (16-20 Kasım)' },
   { d: '2026-11-24', t: 'Öğretmenler Günü', k: 'bilgi' },
   { d: '2027-01-01', t: 'Yılbaşı (resmî tatil)', k: 'tatil' },
   { d: '2027-01-22', t: '1. dönem sona eriyor (karne)', k: 'bitis' },
-  { d: '2027-01-25', e: '2027-02-05', t: 'Yarıyıl tatili', k: 'tatil' },
+  { d: '2027-01-25', e: '2027-02-05', t: 'Yarıyıl tatili', k: 'tatil', hafta: 'Yarıyıl (Şubat) Tatili (25 Ocak - 5 Şubat)' },
   { d: '2027-02-01', e: '2027-02-05', t: 'Şubat mesleki çalışma (yarıyıl 2. hafta)', k: 'mesleki' },
   { d: '2027-02-08', t: '2. dönem başlıyor', k: 'baslangic' },
-  { d: '2027-03-08', e: '2027-03-12', t: '2. dönem ara tatili', k: 'tatil' },
+  { d: '2027-03-08', e: '2027-03-12', t: '2. dönem ara tatili', k: 'tatil', hafta: '2. Ara Tatil (8-12 Mart)' },
   { d: '2027-03-08', e: '2027-03-11', t: 'Ramazan Bayramı (8 Mart arife, yarım gün)', k: 'tatil' },
   { d: '2027-04-23', t: 'Ulusal Egemenlik ve Çocuk Bayramı', k: 'tatil' },
   { d: '2027-05-01', t: 'Emek ve Dayanışma Günü', k: 'tatil' },
@@ -26,6 +26,8 @@ export const TAKVIM = [
   { d: '2027-06-25', t: 'Ders yılı sona eriyor (karne)', k: 'bitis' },
   { d: '2027-06-28', e: '2027-07-09', t: 'Haziran mesleki çalışma dönemi', k: 'mesleki' },
 ];
+// Belirli gün ve haftalar (2026-2027, haftanın Pazartesi tarihine göre)
+export const BELIRLI_GUNLER = {"2026-09-14": "Gaziler Günü", "2026-09-28": "Hayvanları Koruma Günü", "2026-10-05": "Ahilik Kültürü Haftası", "2026-10-26": "Cumhuriyet Bayramı", "2026-11-02": "Kızılay Haftası\nOrgan Bağışı Haftası\nLösemili Çocuklar Haftası", "2026-11-09": "Atatürk Haftası\nAfet Eğitimi Hazırlık Günü (12 Kasım)", "2026-11-23": "Öğretmenler Günü", "2026-11-30": "Dünya Engelliler Günü", "2026-12-07": "İnsan Hakları ve Demokrasi Haftası", "2026-12-14": "Tutum, Yatırım ve Türk Malları Haftası", "2027-01-11": "Enerji Tasarrufu Haftası", "2027-02-22": "Vergi Haftası", "2027-03-01": "Yeşilay Haftası\nGirişimcilik Haftası", "2027-03-15": "Türk Dünyası ve Toplulukları Haftası\nŞehitler Günü", "2027-03-29": "Dünya Otizm Farkındalık Günü\nKütüphaneler Haftası", "2027-04-05": "Kişisel Verileri Koruma Günü", "2027-04-19": "23 Nisan Ulusal Egemenlik ve Çocuk Bayramı", "2027-04-26": "Kût´ül Amâre Zaferi", "2027-05-03": "Trafik ve İlkyardım Haftası\nAnneler Günü", "2027-05-10": "Engelliler Haftası", "2027-05-17": "Atatürk'ü Anma ve Gençlik ve Spor Bayramı", "2027-05-24": "Etik Günü\nİstanbul´un Fethi", "2027-06-07": "Çevre ve İklim Değişikliği Haftası"};
 export const DONEM1 = ['2026-09-14', '2027-01-22'];
 export const DONEM2 = ['2027-02-08', '2027-06-25'];
 

@@ -102,14 +102,18 @@
     return new Promise((res, rej) => {
       const w = document.createElement('div'); w.className = 'modal-wrap';
       const resimli = o.images && o.images.length;
-      w.innerHTML = `<div class="modal wide" role="dialog" aria-modal="true" aria-label="Claude ile hazırla"><header><h3>Claude ile hazırla</h3><button class="icon x" aria-label="Kapat">✕</button></header><div class="mbody">
-        <p>Bu işi ücretsiz Claude hesabınızla yapabilirsiniz:</p>
+      w.innerHTML = `<div class="modal wide" role="dialog" aria-modal="true" aria-label="Yapay zekâ ile hazırla"><header><h3>Yapay zekâ ile hazırla</h3><button class="icon x" aria-label="Kapat">✕</button></header><div class="mbody">
+        <p><b>Tek dokunuşla hazırlamak için</b> Claude API anahtarınızı bir kez girin; bundan sonra belgeler kopyala-yapıştır olmadan doğrudan hazırlanır.</p>
+        <label class="f full">Claude API anahtarı<input type="password" data-k="key" autocomplete="off" placeholder="sk-ant-…"></label>
+        <p class="muted" style="font-size:14px">Anahtarı <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> > API Keys > Create Key ile alırsınız (önce Billing'den az kredi yükleyin). Anahtar yalnızca bu cihazda saklanır.</p>
+        <div class="row end"><button class="btn red" data-k="anahtar">Kaydet ve hazırla</button></div>
+        <details style="margin-top:12px"><summary>Anahtarım yok: ücretsiz Claude hesabımla yapacağım</summary>
         <ol class="steps"><li><b>İsteği kopyala ve Claude'u aç</b> düğmesine basın. Claude açılınca mesaj kutusuna yapıştırıp gönderin.${resimli ? '<br><b>Fotoğrafı da Claude\'a ekleyin</b> (ataç simgesi).' : ''}</li>
-        <li>Claude'un yanıtının <b>tamamını</b> kopyalayın (yanıtın altındaki kopyala simgesi) ve aşağıya yapıştırın.</li></ol>
-        <div class="row"><button class="btn red" data-k="ac">İsteği kopyala ve Claude'u aç</button><button class="btn ghost" data-k="kop">Yalnızca kopyala</button></div>
-        <label class="f full" style="margin-top:10px">Claude'un yanıtı<textarea rows="8" data-k="yan" placeholder="Yanıtı buraya yapıştırın"></textarea></label>
-        <div class="row end"><button class="btn ghost" data-k="vaz">Vazgeç</button><button class="btn red" data-k="tam">Yanıtı kullan</button></div>
-        <p class="muted" style="font-size:14px">Ayarlar'a kendi Claude API anahtarınızı girerseniz bu adımlar kendiliğinden yapılır.</p></div></div>`;
+        <li>Claude'un yanıtının <b>tamamını</b> kopyalayın ve aşağıya yapıştırın.</li></ol>
+        <div class="row"><button class="btn ghost" data-k="ac">İsteği kopyala ve Claude'u aç</button><button class="btn ghost" data-k="kop">Yalnızca kopyala</button></div>
+        <label class="f full" style="margin-top:10px">Claude'un yanıtı<textarea rows="6" data-k="yan" placeholder="Yanıtı buraya yapıştırın"></textarea></label>
+        <div class="row end"><button class="btn red" data-k="tam">Yanıtı kullan</button></div></details>
+        <div class="row end"><button class="btn ghost" data-k="vaz">Vazgeç</button></div></div></div>`;
       document.body.append(w);
       const kapat = () => w.remove();
       const kopya = async () => { try { await navigator.clipboard.writeText(input); return true; } catch { const t = document.createElement('textarea'); t.value = input; document.body.append(t); t.select(); const ok = document.execCommand('copy'); t.remove(); return ok; } };
@@ -122,6 +126,13 @@
           if (k === 'ac') { const u = input.length < 6000 ? 'https://claude.ai/new?q=' + encodeURIComponent(input) : 'https://claude.ai/new'; window.open(u, '_blank'); }
         }
         if (k === 'tam') { const v = w.querySelector('[data-k=yan]').value.trim(); if (!v) return; kapat(); res({ text: v, sources: [] }); }
+        if (k === 'anahtar') {
+          const v = w.querySelector('[data-k=key]').value.trim();
+          if (!/^sk-ant-/.test(v)) { w.querySelector('[data-k=key]').focus(); e.target.textContent = 'Anahtar "sk-ant-" ile başlamalı'; return; }
+          localStorage.setItem(APIKEY, v); kapat();
+          try { const r = await apiIle(input, o, v); r ? res(r) : rej({ code: 'api_error', message: 'Yapay zekâ kitaplığı yüklenemedi' }); }
+          catch (er) { if (er.status === 401) localStorage.removeItem(APIKEY); rej({ code: er.code || 'api_error', message: er.status === 401 ? 'API anahtarı geçersiz, tekrar deneyin.' : er.message || 'Yapay zekâ yanıt vermedi' }); }
+        }
       });
     });
   }

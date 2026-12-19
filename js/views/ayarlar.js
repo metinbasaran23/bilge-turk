@@ -1,5 +1,6 @@
 // Ayarlar: profil, ders programı, kişisel bağlantılar; izinler ve gizlilik bilgisi
 import { $, esc, store, toast, S, cap, GUN, safeUrl, ask, aiError, aiReady, shrink, yerel, download } from '../core.js';
+import { dersListem } from '../okul.js';
 
 let prog = [], links = [];
 
@@ -29,10 +30,12 @@ export function render(root) {
   ${yerel() ? `<div class="card" style="margin-bottom:14px" id="telefon"><h3>Telefon uygulaması</h3>
     <p>Bu cihazda çalışıyorsunuz. Verileriniz <b>yalnızca bu telefonda</b> saklanır; kimseyle paylaşılmaz. Telefon değiştirmeden ya da uygulamayı silmeden önce yedek alın.</p>
     <div class="row"><button class="btn ghost" id="sYed">Yedeği indir</button><label class="btn ghost">Yedekten geri yükle<input type="file" accept="application/json,.json" hidden id="sGeri"></label></div>
-    <h4>Yapay zekâ</h4>
-    <p class="muted">Anahtar girmezseniz yapay zekâ gereken her işte istek kopyalanır ve <b>ücretsiz Claude hesabınız</b> açılır; Claude'un yanıtını uygulamaya yapıştırırsınız. Kendi Claude API anahtarınızı girerseniz bu adımlar kendiliğinden yapılır; kullanım ücreti anahtarın sahibine yansır. Anahtar yalnızca bu telefonda saklanır.</p>
-    <label class="f full">Claude API anahtarı (isteğe bağlı)<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…" value="${esc(window.__btYerel.apiKey())}"></label>
-    <div class="row"><button class="btn ghost sm" id="sKeyS">Anahtarı kaydet</button><button class="btn ghost sm" id="sKeyD">Anahtarı sil</button></div></div>` : ''}
+    <h4>Yapay zekâ: belgeleri doğrudan hazırlama</h4>
+    <p>${window.__btYerel.apiKey() ? '<span class="ok-note">Anahtar kayıtlı. Belgeler, planlar ve sorular kopyala-yapıştır olmadan doğrudan hazırlanır.</span>' : 'Kendi Claude API anahtarınızı bir kez girerseniz her belge tek dokunuşla hazırlanır ve Word olarak açılır.'}</p>
+    <ol class="steps muted" style="font-size:14px"><li><a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noopener">console.anthropic.com</a> adresinde hesap açın (Claude hesabınızdan ayrıdır).</li><li><b>Billing</b> bölümünden az bir kredi yükleyin (kullandıkça düşer).</li><li><b>API Keys > Create Key</b> ile anahtar oluşturun, kopyalayıp aşağıya yapıştırın.</li></ol>
+    <label class="f full">Claude API anahtarı<input type="password" id="sKey" autocomplete="off" placeholder="sk-ant-…" value="${esc(window.__btYerel.apiKey())}"></label>
+    <p class="muted" style="font-size:14px">Anahtar yalnızca bu cihazda saklanır, kimseyle paylaşılmaz. Anahtar girmezseniz ücretsiz Claude hesabınızla kopyala-yapıştır yoluyla da çalışır.</p>
+    <div class="row"><button class="btn red sm" id="sKeyS">Anahtarı kaydet</button><button class="btn ghost sm" id="sKeyD">Anahtarı sil</button></div></div>` : ''}
 
   <div class="card" id="izinler"><h3>İzinler ve gizlilik</h3>
     <p>${yerel() ? 'BİLGE TÜRK bu telefonda çalışır; verileriniz yalnızca bu cihazda tutulur.' : 'BİLGE TÜRK, claude.ai üzerinde çalışan ve <b>yalnızca sizin görebildiğiniz</b> bir uygulamadır. Paylaşmadığınız sürece kimse verilerinizi göremez.'}</p>
@@ -119,7 +122,8 @@ async function save() {
   await store.save('settings', 'main', { ...rest, ad: $('#sA').value.trim(), brans: $('#sB').value.trim(), kademe: $('#sK').value, dersSuresi: +$('#sD').value || 40, gorevler: $('#sG').value.trim(),
     program: prog.filter(p => p.sinif).map(p => ({ g: +p.g, bas: p.bas, bit: p.bit, sinif: p.sinif.trim(), ders: (p.ders || '').trim() })),
     links: links.filter(l => l.t && safeUrl(l.u)) });
-  toast('Ayarlar kaydedildi');
+  const dl = dersListem(), eksik = dl.filter(x => !x.yillik).length;
+  toast(dl.length ? `Kaydedildi. Programınızdan ${dl.length} ders tanındı: ${dl.map(x => x.sinif + '. sınıf ' + x.ders).join(', ')}${eksik ? `. ${eksik} dersin yıllık planını ana sayfadan hazırlatabilirsiniz.` : ''}` : 'Ayarlar kaydedildi');
 }
 
 export function refresh(col) {
