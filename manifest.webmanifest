@@ -1,0 +1,11 @@
+{
+  "name": "BİLGE TÜRK Öğretmen Defteri",
+  "short_name": "BİLGE TÜRK",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0f1729",
+  "theme_color": "#0f1729",
+  "lang": "tr",
+  "icons": [{ "src": "img/logo.png", "sizes": "256x256", "type": "image/png", "purpose": "any maskable" }]
+}
