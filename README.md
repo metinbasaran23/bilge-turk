@@ -7,7 +7,7 @@
 
 ## Telefona kurma
 - **iPhone / iPad:** Adresi Safari'de açın → Paylaş → **Ana Ekrana Ekle**.
-- **Android:** [Releases](https://github.com/metinbasaran23/bilge-turk/releases/latest) bölümünden `BILGE-TURK.apk` dosyasını indirip açın
+- **Android:** [BILGE-TURK.apk](https://metinbasaran23.github.io/bilge-turk/indir/BILGE-TURK.apk) dosyasını indirip açın
   ya da adresi Chrome'da açıp menüden **Ana ekrana ekle**'yi seçin.
 
 ## Veriler ve gizlilik
