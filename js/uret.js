@@ -3,7 +3,7 @@
 // kaydedilir; Şablonlar düzenleyicisinde açılır ve Word olarak indirilir.
 import { ask, store, S, slug, uid } from './core.js';
 import { YIL, DONEM1, DONEM2 } from './data.js';
-import { programSatiri } from './okul.js';
+import { programSatiri, dersGruplari } from './okul.js';
 
 export const docId = k => `${k}-${slug(YIL)}`;
 
@@ -14,8 +14,16 @@ Yalnızca JSON döndür: {"baslik":"belgenin adı","kaynak":"dayandığın mevzu
 "b" blok listesidir. Paragraf: {"p":"metin","c":1} (c:1 ortalı başlık; sağa yaslı imza için "r":1). Satır sonu için \\n kullan.
 Tablo: {"t":[["başlık1","başlık2"],["hücre","hücre"]]} — imza blokları ve form alanları için tablo kullan.`;
 
-function baglam() {
+function baglam(ders, sube) {
   const s = S();
+  if (ders) {
+    const g = dersGruplari().find(x => x.ders.toLocaleLowerCase('tr') === ders.toLocaleLowerCase('tr'));
+    const dz = g?.duzeyler.length ? g.duzeyler.map(x => x + '. sınıf').join(', ') : 'belirtilmedi';
+    return `Bu belge YALNIZCA "${ders}" dersi içindir${sube ? ` ve ${sube} şubesi içindir` : ''}. Öğretmen bu dersi şu sınıf düzeylerinde okutuyor: ${dz}${g?.subeler.length ? ` (şubeler: ${g.subeler.join(', ')})` : ''}.
+Belgede yalnızca bu dersten ve bu sınıf düzeylerinden söz et. Dersin okutulmadığı sınıf düzeylerinden (örneğin bu listede yoksa 8. sınıflardan) ve başka derslerden hiç söz etme, onlar için görüş ya da karar yazma. Zümrenin adı "${ders}" zümresidir. Örnek belgede başka bir ders adı ya da sınıf düzeyi geçiyorsa onu bu derse ve bu sınıflara göre değiştir.
+Öğretmenin branşı: ${s.brans || 'belirtilmedi'}.
+${programSatiri(ders)}`;
+  }
   const siniflar = [...new Set((s.program || []).map(p => p.sinif))].join(', ');
   const dersler = [...new Set((s.program || []).map(p => p.ders))].filter(Boolean);
   return `Öğretmenin branşı: ${s.brans || 'belirtilmedi'}. Girdiği dersler: ${dersler.join(', ') || 'belirtilmedi'}. Sınıflar: ${siniflar || 'belirtilmedi'}. Görevleri: ${s.gorevler || 'belirtilmedi'}.
@@ -32,8 +40,9 @@ const metin = b => b.map(x => x.p ?? (x.t || []).map(r => r.join(' | ')).join('\
 
 // istek: ne hazırlanacak. taban: örnek şablon blokları (varsa). maddeler: öğretmenin gündem maddeleri.
 // images: öğretmenin yüklediği şablon ya da gündem fotoğrafları. onText: ilerleme.
-export async function belgeUret({ k, baslik, istek, taban, maddeler, images, evrak, signal }) {
-  const parts = [`Hazırlanacak belge: ${baslik}. ${istek || ''}`, baglam()];
+export async function belgeUret({ k, baslik, istek, taban, maddeler, images, evrak, ders, sube, toplanti, signal }) {
+  const parts = [`Hazırlanacak belge: ${baslik}. ${istek || ''}`, baglam(ders, sube)];
+  if (toplanti) parts.push(`Bu toplantı ${YIL} eğitim-öğretim yılının ${toplanti}. Belgenin başlığında ve metninde toplantının sırasını tam olarak böyle yaz; başka bir sıra numarası ya da dönem yazma.`);
   if (taban?.length) parts.push(`Okulda kullanılan örnek belge aşağıda. Biçimini, başlıklarını ve maddelerin sırasını büyük ölçüde KORU; içeriği ${YIL} yılına güncelle. Köşeli parantezli alanları koru:\n${metin(taban).slice(0, 14000)}`);
   if (maddeler?.trim()) parts.push(`Öğretmenin kendi gündem maddeleri / notları. Belgeyi BUNLARA GÖRE doldur, sırasını koru, her madde için görüşme ve karar yaz:\n${maddeler.trim().slice(0, 6000)}`);
   if (images?.length) parts.push('Öğretmen fotoğraf da ekledi. Fotoğraf bir form ya da şablonsa onun biçimini ve başlıklarını kullan; gündem maddeleri ise belgeyi onlara göre doldur. Fotoğraftaki kişi adlarını aktarma, yerine alan bırak.');
@@ -44,7 +53,7 @@ export async function belgeUret({ k, baslik, istek, taban, maddeler, images, evr
   const id = docId(k);
   const t = String(r.baslik || baslik).slice(0, 140);
   const old = store.get('belgeler', id);
-  await store.save('belgeler', id, { sab: k, t, yil: YIL, v: old?.v || {}, b, b0: b, gen: true, evrak: evrak || '', kaynak: String(r.kaynak || 'Yapay zekâ, güncel mevzuat').slice(0, 300), created: old?.created || new Date().toISOString() });
+  await store.save('belgeler', id, { sab: k, t, yil: YIL, v: old?.v || {}, b, b0: b, gen: true, evrak: evrak || '', ders: ders || '', sube: sube || '', kaynak: String(r.kaynak || 'Yapay zekâ, güncel mevzuat').slice(0, 300), created: old?.created || new Date().toISOString() });
   return { id, k, t, b };
 }
 

@@ -24,6 +24,7 @@ const ADIMLAR = [
   ]],
   ['Her hafta', [
     ['Ajandayı doldurun', '#ajanda', 'Yazarak, konuşarak (🎤) ya da fotoğrafla iş ekleyin. "Acil" kutusunu işaretlediğiniz iş ana ekranın en üstüne kırmızı ACİL etiketiyle çıkar. Defter sayfanızın fotoğrafını "Defter sayfasından işle" ile okutabilirsiniz.'],
+    ['Alarm kurun', '#ajanda', 'Kayıtta "Alarm" listesinden zamanını seçin (zamanında, 10 dakika, 1 saat, 1 gün önce…). Acil işaretlenen işe kendiliğinden 1 gün önce alarm kurulur. Android uygulamasında telefon uygulama kapalıyken de uyarır. iPhone\'da uygulama açıkken bildirim gelir; kapalıyken de çalması için "Telefon takvimine ekle"ye dokunun, alarm iPhone takviminize eklenir.'],
     ['Okuldan yeni bilgi gelince', '#ajanda', '"Okuldan yeni bilgi gir" kutusuna duyuruyu yazın ya da fotoğrafını ekleyin. Uygulama işleri ajandaya çıkarır, etkilenen derslerin planına uyarı koyar.'],
     ['Mevzuat kontrolü', '#mevzuat', 'Haftada bir "Şimdi kontrol et"e basın. 657, 1739, 222 sayılı kanunlar ve öğretmeni ilgilendiren yönetmelikler resmî sitelerinden taranır.'],
   ]],

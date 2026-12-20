@@ -129,3 +129,32 @@ export function bekleyenEvrak(d = new Date()) {
     .map(e => ({ ...e, gecti: e.s < s, kayit: st[e.k] }))
     .sort((a, b) => a.s.localeCompare(b.s));
 }
+
+// Derse bağlı belgeler (zümre, ŞÖK, BEP…) için: öğretmenin dersleri ad ad, okuttuğu sınıf düzeyleri ve şubeleriyle.
+export function dersGruplari() {
+  const m = new Map();
+  for (const x of dersListem()) {
+    const k = x.ders.toLocaleLowerCase('tr');
+    const g = m.get(k) || { ders: x.ders, duzeyler: [], subeler: [] };
+    if (!g.duzeyler.includes(x.sinif)) g.duzeyler.push(x.sinif);
+    for (const s of x.subeler) if (s && !g.subeler.includes(s)) g.subeler.push(s);
+    m.set(k, g);
+  }
+  return [...m.values()].map(g => ({ ...g, duzeyler: g.duzeyler.sort((a, b) => a - b), subeler: g.subeler.sort((a, b) => a.localeCompare(b, 'tr', { numeric: true })) }));
+}
+export const subeDersi = sube => (S().program || []).find(p => p.sinif === sube)?.ders || '';
+
+// Zümre toplantıları yılda üç kez: sene başı 1., ikinci dönem başı 2., ders yılı sonu 3. (Eğitim Kurulları ve Zümreleri Yönergesi)
+export const ZUMRE_TOPLANTI = {
+  zumre_basi: { no: 1, ad: '1. zümre toplantısı (sene başı, ders yılı başlamadan önce)' },
+  zumre_ara: { no: 2, ad: '2. zümre toplantısı (ikinci dönem başı)' },
+  zumre_sonu: { no: 3, ad: '3. zümre toplantısı (ders yılı sonu)' },
+  okul_zumre: { no: 1, ad: 'sene başı (1.) toplantı' },
+  sok1: { no: 1, ad: '1. dönem şube öğretmenler kurulu toplantısı' },
+  sok2: { no: 2, ad: '2. dönem şube öğretmenler kurulu toplantısı' },
+};
+// Bugüne göre sıradaki zümre toplantısı: Ağustos–Kasım 1., Aralık–Nisan 2., Mayıs–Temmuz 3.
+export function siradakiZumre(d = new Date()) {
+  const ay = d.getMonth() + 1;
+  return ay >= 8 && ay <= 11 ? 'zumre_basi' : (ay === 12 || ay <= 4) ? 'zumre_ara' : 'zumre_sonu';
+}

@@ -2,13 +2,25 @@
 // Önce uygulamanın kendi belgelerinde aranır; yoksa istenen belge hazırlanır (Word) ya da soru yanıtlanır.
 import { $, esc, store, toast, md, slug, uid, fmtDate, runAI, aiReady, aiError, micButton, S } from '../core.js';
 import { SABLONLAR } from '../sablonlar.js';
-import { EVRAK, KULUP_BELGELERI } from '../data.js';
+import { EVRAK, KULUP_BELGELERI, DERS_CIZELGESI } from '../data.js';
+import { dersGruplari, ZUMRE_TOPLANTI, siradakiZumre } from '../okul.js';
 import { belgeUret, yeniK, docId } from '../uret.js';
 import { wordIndir } from '../belge.js';
 
 let el, son = null;
 const DUR_KELIME = new Set(['bana', 'icin', 'bir', 'olan', 'ile', 'hazirla', 'hazirlar', 'misin', 'mısın', 'olustur', 'yap', 'yaz', 'lutfen', 'istiyorum', 'gerek', 'gerekli', 'ornegi', 'ornek', 'belge', 'belgesi', 'nasil', 'nedir', 'sinif', 'sinifi', 'ders', 'dersi']);
 const toks = s => slug(s).split('-').filter(w => w.length > 2 && !DUR_KELIME.has(w));
+// Derse bağlı belgeler ders seçilmeden hazırlanmaz
+const DERSE_BAGLI = /z[üu]mre|ş[öo]k\b|şube öğretmen|plan|performans|proje ödev|\bbep\b|dyk|iyep|yazılı|sınav|kazanım|ölçme|ders/i;
+const DERSSIZ = /rehberlik|nöbet|kulüp|veli toplant|dilekçe|izin|mesleki çalışma/i;
+const dersGerekir = q => DERSE_BAGLI.test(q) && !DERSSIZ.test(q);
+const kucuk = x => String(x).toLocaleLowerCase('tr');
+function zumreSirasi(q) {
+  if (!/z[üu]mre/i.test(q)) return '';
+  const t = kucuk(q);
+  const k = /sene başı|yıl başı|yılbaşı|\b1\.|birinci/.test(t) ? 'zumre_basi' : /dönem ortası|ikinci dönem|2\. dönem|dönem başı|ara zümre|\b2\.|ikinci/.test(t) ? 'zumre_ara' : /sonu|\b3\.|üçüncü/.test(t) ? 'zumre_sonu' : siradakiZumre();
+  return ZUMRE_TOPLANTI[k].ad;
+}
 const BELGE_RE = /hazırla|oluştur|yaz\b|yazar mısın|dilekçe|tutanak|plan|rapor|form|belge|liste|çizelge|yazı|şablon|tablo|program/i;
 
 function dizin() {
@@ -38,6 +50,7 @@ export function render(root) {
   root.innerHTML = `<h2>Yapay zekâ</h2>
   <p class="muted">Uygulamanın dışında hazırlamanız istenen her belgeyi buradan isteyin: dilekçe, tutanak, rapor, plan, form, resmî yazı… Yazabilir ya da 🎤 ile söyleyebilirsiniz. BİLGE TÜRK önce kendi içindeki belgelere bakar; yoksa sizin için hazırlar. Öğrenci adı ve kişisel bilgi yazmayın.</p>
   <div class="card"><label class="f full">Ne hazırlayalım?<textarea id="aQ" rows="3" placeholder="Ör. Bilişim teknolojileri sınıfı için kullanım kuralları tutanağı hazırla"></textarea></label>
+    <label class="f full">Ders <small class="muted">(zümre, ŞÖK, plan, sınav gibi derse bağlı belgelerde zorunlu)</small><select id="aDers"><option value="">Derse bağlı değil</option>${dersGruplari().map(g => `<option value="${esc(g.ders)}">${esc(g.ders)} (${g.duzeyler.join(', ')}. sınıf)</option>`).join('')}</select></label>
     <div class="row">${micButton('aQ')}<span class="grow"></span><button class="btn ghost" id="aAsk">Yalnızca soru sor</button><button class="btn red" id="aGo">Bul ya da hazırla</button></div></div>
   <div id="aOut" style="margin-top:14px"></div>
   <div class="sec"><h3>Önceki istekler</h3></div><ul class="list" id="aHist"></ul>`;
@@ -71,11 +84,25 @@ async function go(mod) {
   if (!aiReady()) { out.innerHTML = '<p class="err">Yapay zekâ bu görünümde kapalı.</p>'; return; }
   const belge = mod === 'belge' || (mod !== 'yanit' && BELGE_RE.test(q));
   if (belge) {
+    const gr = dersGruplari();
+    let ders = $('#aDers')?.value || '';
+    if (!ders) ders = gr.find(g => kucuk(q).includes(kucuk(g.ders).split(' ')[0]))?.ders || '';
+    if (!ders && dersGerekir(q)) {
+      const adli = DERS_CIZELGESI.find(d => kucuk(q).includes(kucuk(d.d).split(' ')[0]));
+      if (adli) ders = adli.d;
+    }
+    if (!ders && dersGerekir(q)) {
+      out.innerHTML = gr.length ? '<div class="note"><b>Önce dersi seçin.</b> Bu belge derse göre hazırlanır; ders seçilmezse dersinizin okutulmadığı sınıflardan söz eden hatalı bir belge çıkar. Yukarıdaki "Ders" listesinden seçip yeniden basın.</div>'
+        : '<div class="note"><b>Önce derslerinizi girin.</b> Bu belge derse göre hazırlanır. <a href="#ayarlar">Ders programınızı girin</a> ya da ana sayfada "+ Ders ekle"yi kullanın.</div>';
+      $('#aDers')?.focus();
+      return;
+    }
+    const toplanti = zumreSirasi(q);
     out.innerHTML = `<div class="note">Uygulamada uygun belge bulunamadı. <b>${esc(q)}</b> hazırlanıyor; güncel mevzuat internetten aranıyor…</div>`;
     $('#aGo').disabled = true;
     try {
       const k = yeniK();
-      const r = await belgeUret({ k, baslik: q.slice(0, 120), istek: `Öğretmenin isteği: "${q}". Bu isteğe uygun resmî belgeyi hazırla; başlığı kısa ve resmî olsun.` });
+      const r = await belgeUret({ k, baslik: q.slice(0, 120), istek: `Öğretmenin isteği: "${q}". Bu isteğe uygun resmî belgeyi hazırla; başlığı kısa ve resmî olsun.`, ders, toplanti });
       await store.save('sohbet', uid('s'), { soru: q, belge: k, created: new Date().toISOString() });
       out.innerHTML = `<div class="ok-note"><b>${esc(r.t)}</b> hazır. Word olarak indirip sarı alanları doldurun.</div>
         <div class="row" style="margin-top:8px"><button class="btn red" data-w="${k}">Word indir</button><a class="btn ghost" href="#sablonlar-${k}">Önizle ve alanları doldur</a></div>`;

@@ -3,6 +3,7 @@ import { $, esc, ymd, parseYmd, addDays, monday, GUN, fmtDate, store, modal, toa
   mediaButtons, bindMedia, mediaHTML, micButton, ask, aiError, aiReady, shrink, addToGoogleCalendar, S } from '../core.js';
 import { KATEGORI, TAKVIM } from '../data.js';
 import { gununDersleri, tatilMi } from '../okul.js';
+import { ALARM_SECENEK, alarmAdi, alarmKaydedildi, takvimeEkle, izinDurumu, izinIste, ortam } from '../alarm.js';
 
 let wk = monday(), el;
 const KAT = Object.fromEntries(KATEGORI);
@@ -23,6 +24,7 @@ export function render(root, hash) {
     <button class="btn ghost" id="aPhoto">Defter sayfasından işle</button>
     <button class="btn ghost sm" id="aToday">Bu hafta</button>
   </div>
+  <div id="aIzin"></div>
   <div class="week" id="aWeek"></div>
   <div class="sec"><h3>Bu haftanın açık işleri</h3></div>
   <ul class="list" id="aOpen"></ul>`;
@@ -34,6 +36,7 @@ export function render(root, hash) {
   $('#aPhoto').onclick = photoModal;
   root.addEventListener('click', onClick);
   refresh();
+  izinSatiri();
   if (hash === 'ajanda-yeni') edit({ date: ymd() });
 }
 
@@ -58,10 +61,18 @@ export function refresh() {
   $('#aOpen').innerHTML = open.length ? open.map(row).join('') : '<li class="muted">Açık iş yok.</li>';
 }
 
+async function izinSatiri() {
+  const box = $('#aIzin'); if (!box) return;
+  const iz = await izinDurumu();
+  if (iz === 'granted' || ortam() === 'yok') { box.innerHTML = ''; return; }
+  box.innerHTML = `<div class="note" style="margin-bottom:10px">⏰ Alarm kurduğunuz işlerde telefonunuzun sizi uyarması için bildirim izni verin. <button class="btn ghost sm" id="aIz">Bildirim izni ver</button></div>`;
+  $('#aIz').onclick = async () => { const r = await izinIste(); toast(r === 'granted' ? 'Bildirim izni verildi' : 'İzin verilmedi; telefon ayarlarından açabilirsiniz', r === 'granted' ? '' : 'err'); izinSatiri(); };
+}
+
 function row(a) {
   return `<div class="item ${a.done ? 'done' : ''}">
     <input type="checkbox" class="check" data-done="${esc(a.id)}" ${a.done ? 'checked' : ''} aria-label="Tamamlandı">
-    <span class="t"><b>${a.acil && !a.done ? '<span class="tag acil">ACİL</span> ' : ''}${esc(a.title)}</b><small>${a.time ? esc(a.time) + ' · ' : ''}${esc(KAT[a.cat] || '')}${a.media?.length ? ' · ' + a.media.length + ' ek' : ''}</small>
+    <span class="t"><b>${a.acil && !a.done ? '<span class="tag acil">ACİL</span> ' : ''}${esc(a.title)}</b><small>${a.time ? esc(a.time) + ' · ' : ''}${a.alarm !== '' && a.alarm != null && !a.done ? '⏰ ' + esc(alarmAdi(a.alarm)) + ' · ' : ''}${esc(KAT[a.cat] || '')}${a.media?.length ? ' · ' + a.media.length + ' ek' : ''}</small>
     ${a.note ? `<small>${esc(a.note).slice(0, 140)}</small>` : ''}</span>
     <button class="icon" data-edit="${esc(a.id)}" aria-label="Düzenle">✎</button></div>`;
 }
@@ -81,6 +92,7 @@ export function edit(a = {}) {
       <label class="f">Tarih<input type="date" id="fD" value="${esc(a.date || ymd())}"></label>
       <label class="f">Saat<input type="time" id="fH" value="${esc(a.time || '')}"></label>
       <label class="f">Tür<select id="fC">${KATEGORI.map(([k, v]) => `<option value="${k}" ${a.cat === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+      <label class="f">Alarm<select id="fL">${ALARM_SECENEK.map(([k, v]) => `<option value="${k}" ${String(a.alarm ?? '') === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
       <label class="f full" style="flex-direction:row;align-items:center;gap:10px"><input type="checkbox" class="check" id="fA" ${a.acil ? 'checked' : ''}> <span><b>Acil</b> · ana ekranın en üstünde kırmızı "ACİL" işaretiyle görünür</span></label>
       <label class="f full">Not<textarea id="fN" placeholder="Ayrıntı, yapılacaklar…">${esc(a.note || '')}</textarea></label>
     </div>
@@ -88,16 +100,20 @@ export function edit(a = {}) {
     ${mediaButtons('am')}
     ${a.media?.length ? `<div class="medias">${mediaHTML(a.media)}</div>` : ''}
     <div class="row end">
-      ${a.id ? '<button class="btn ghost" id="fDel">Sil</button><button class="btn ghost" id="fCal">Google Takvim\'e ekle</button>' : ''}
+      ${a.id ? `<button class="btn ghost" id="fDel">Sil</button>${a.alarm !== '' && a.alarm != null ? '<button class="btn ghost" id="fIcs">Telefon takvimine ekle</button>' : ''}<button class="btn ghost" id="fCal">Google Takvim'e ekle</button>` : ''}
       <button class="btn red" id="fSave">Kaydet</button>
     </div>`);
   bindMedia(m.el, 'am', media);
+  // Acil işaretlenince alarm yoksa 1 gün önce kur
+  m.el.querySelector('#fA').addEventListener('change', e => { const l = m.el.querySelector('#fL'); if (e.target.checked && !l.value) l.value = '1440'; });
+  m.el.querySelector('#fIcs')?.addEventListener('click', () => takvimeEkle(a));
   m.el.querySelector('#fSave').onclick = async () => {
     const title = m.el.querySelector('#fT').value.trim() || (media.length ? 'Ek kayıt' : '');
     if (!title) return toast('Başlık yazın', 'err');
     const data = { title, date: m.el.querySelector('#fD').value, time: m.el.querySelector('#fH').value, cat: m.el.querySelector('#fC').value,
-      note: m.el.querySelector('#fN').value, acil: m.el.querySelector('#fA').checked, done: !!a.done, media: media.map(({ file, ...x }) => x), created: a.created || new Date().toISOString() };
-    await store.save('agenda', a.id, data); m.close(); toast('Kaydedildi');
+      note: m.el.querySelector('#fN').value, acil: m.el.querySelector('#fA').checked, alarm: m.el.querySelector('#fL').value, done: !!a.done, media: media.map(({ file, ...x }) => x), created: a.created || new Date().toISOString() };
+    const id = await store.save('agenda', a.id, data); m.close(); toast('Kaydedildi');
+    if (data.alarm !== '' && (data.alarm !== String(a.alarm ?? '') || data.date !== a.date || data.time !== a.time)) alarmKaydedildi({ ...data, id: a.id || id });
   };
   m.el.querySelector('#fDel')?.addEventListener('click', async () => { if (await confirmBox('Bu kayıt silinsin mi?')) { await store.del('agenda', a.id); m.close(); } });
   m.el.querySelector('#fCal')?.addEventListener('click', () => addToGoogleCalendar(a));
